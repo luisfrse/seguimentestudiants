@@ -1016,7 +1016,10 @@ var ES = {
 "Copia l'estructura": "Copiar la estructura",
 "Estructura copiada a ": "Estructura copiada a ",
 "El semestre ": "El semestre ",
-" encara no té calendari. Crea'l a la pestanya Planificació per poder proposar les dates dels reptes.": " todavía no tiene calendario. Créalo en la pestaña Planificación para poder proponer las fechas de los retos."
+" encara no té calendari. Crea'l a la pestanya Planificació per poder proposar les dates dels reptes.": " todavía no tiene calendario. Créalo en la pestaña Planificación para poder proponer las fechas de los retos.",
+"Torna a llegir els fulls": "Volver a leer las hojas",
+"Dades rellegides dels fulls": "Datos releídos de las hojas",
+" Només cal si algú ha editat un full de càlcul a mà: el panell treballa amb una còpia en memòria per anar més de pressa.": " Solo hace falta si alguien ha editado una hoja de cálculo a mano: el panel trabaja con una copia en memoria para ir más rápido."
 };
 var ES_NOMS = {
 "Nom i Cognoms": "Nombre y apellidos",
@@ -1141,9 +1144,22 @@ function carregant(text) { $("main").innerHTML = ""; $("main").appendChild(el("d
 
 // ================== VISTA D'AULA ==================
 function obreAula(nom) {
+  S.cauAules = S.cauAules || {};
+  if (S.aula && S.clauAula) S.cauAules[S.clauAula] = S.aula; // el que hi havia a la pantalla, amb els darrers canvis desats
   clearInterval(S.timer); S.vista = L("aula"); S.aulaNom = nom; S.aula = null; S.cerca = ""; S.filtre = "tots";
   pintaPestanyes(); carregant(L("Carregant ") + nom + "…");
-  apiA("apiAula", nom).then(function (a) { S.aula = a; pintaAula(); }).catch(function (e) { carregant(e.message); });
+  var clau = S.assig.id + "|" + nom, desada = S.cauAules[clau]; S.clauAula = clau;
+  if (desada) { S.aula = desada; pintaAula(); }
+  apiA("apiAula", nom).then(function (a) {
+    var igual = desada && JSON.stringify(a) === JSON.stringify(desada); S.cauAules[clau] = a;
+    if (S.clauAula !== clau || S.vista !== L("aula")) return;
+    if (!desada) { S.aula = a; pintaAula(); return; }
+    if (igual) return;
+    // Si en aquell moment s'està escrivint en una casella, s'espera a sortir-ne per no fer perdre el focus
+    (function aplica(n) { if (S.clauAula !== clau || S.vista !== L("aula")) return; var f = document.activeElement;
+      if (f && /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName) && $("main").contains(f) && n < 40) { setTimeout(function () { aplica(n + 1); }, 1500); return; }
+      S.aula = a; pintaAula(); })(0);
+  }).catch(function (e) { if (!desada) carregant(e.message); });
 }
 function ci(nomCol) { // índex d'una columna pel nom
   var n = norm(nomCol), cols = S.aula.columnes;
@@ -1390,7 +1406,7 @@ function desa(canvis, origen, despres) {
   var b = $("btn-desa"); b.disabled = true; b.textContent = L("Desant…");
   return apiA("apiDesa", S.aulaNom, canvis, origen).then(function (r) {
     b.disabled = false; b.textContent = L("Desa els canvis");
-    S.aula = r.aula; S.errs = {};
+    S.aula = r.aula; if (S.clauAula && S.cauAules) S.cauAules[S.clauAula] = r.aula; S.errs = {};
     var queden = {};
     r.errors.forEach(function (e) { var k = e.k + "|" + e.col; S.errs[k] = e.missatge; if (S.pend[k]) queden[k] = S.pend[k]; });
     r.conflictes.forEach(function (c) { var k = c.k + "|" + c.col; if (S.pend[k]) queden[k] = S.pend[k]; });
@@ -1630,7 +1646,7 @@ function dlgAlumnat() {
       var b = d.boto(L("Afegeix ") + plural(p.nous.length, L("alumne"), L("alumnes")), function () {
         d.ocupat(L("Afegint…"));
         apiA("apiAfegeixAlumnat", S.aulaNom, text).then(function (r) {
-          S.aula = r.aula; pintaAula(); d.tanca();
+          S.aula = r.aula; if (S.clauAula && S.cauAules) S.cauAules[S.clauAula] = r.aula; pintaAula(); d.tanca();
           torrada(plural(r.afegits, L("alumne afegit"), L("alumnes afegits")) + (r.filesNoves ? " (" + plural(r.filesNoves, L("fila nova"), L("files noves")) + L(" al full).") : "."));
         }).catch(d.error);
       }, true);
@@ -1773,7 +1789,7 @@ function buit(titol, text, extra) {
   $("peu").style.display = "none";
 }
 
-function desaToken(t) { S.token = t || ""; try { if (t) localStorage.setItem("qn_token", t); else localStorage.removeItem("qn_token"); } catch (e) { /* sense emmagatzematge: la sessió dura fins que es tanca la pestanya */ } }
+function desaToken(t) { S.cauAules = {}; S.clauAula = ""; S.token = t || ""; try { if (t) localStorage.setItem("qn_token", t); else localStorage.removeItem("qn_token"); } catch (e) { /* sense emmagatzematge: la sessió dura fins que es tanca la pestanya */ } }
 
 function carregaSessio(despres) {
   return crida("apiSessio", [tok()]).then(function (r) {
@@ -1855,6 +1871,8 @@ function obreInici() {
   });
   if (arx.length) full.appendChild(el("details", null, [el("summary", { text: L("Semestres arxivats (") + arx.length + ")" }),
     el("div", { class: "targetes" }, arx.map(targeta))]));
+  if (esCoord() && S.ini.assignatures.length) full.appendChild(el("p", { class: "sub", style: "margin-top:22px" }, [el("button", { class: "boto pla", text: L("Torna a llegir els fulls"), onclick: function () { api("apiRefrescaDades").then(function () { S.cauAules = {}; torrada(L("Dades rellegides dels fulls")); inicia(); }).catch(function (e) { torrada(e.message, true); }); } }),
+    L(" Només cal si algú ha editat un full de càlcul a mà: el panell treballa amb una còpia en memòria per anar més de pressa.")]));
   m.appendChild(full);
 }
 
