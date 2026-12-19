@@ -245,6 +245,50 @@ button.dia:hover{border-color:var(--ink)}
 @media print{.ajuda-cos{display:block}.ajuda section{break-inside:avoid}}
 .full a{color:var(--ink)}
 @media (max-width:700px){.graella{grid-template-columns:1fr}.cap .cerca{margin-left:0;width:100%}.cap .cerca input{width:100%}.accio{flex-direction:column;align-items:flex-start}}
+
+.barra-fila{display:flex;align-items:center;gap:8px;min-width:200px}
+.barra-fila span{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.barra-h{flex:1;height:12px;background:var(--regla);border-radius:0 4px 4px 0;overflow:hidden}
+.barra-h i{display:block;height:100%;border-radius:0 4px 4px 0}
+table.reptes-graf td{vertical-align:middle}
+table.punts-ic td.graf{width:316px;padding-top:2px;padding-bottom:2px}
+svg.tira{display:block;max-width:100%;height:auto}
+table.punts-ic tr.destaca td{background:var(--np-fons)}
+table.punts-ic tr.total td{border-top:2px solid var(--regla-forta);font-weight:600}
+table.t.calor{width:auto}
+table.calor th.n{text-align:center;max-width:150px}
+table.calor td.n{min-width:96px;text-align:center;font-variant-numeric:tabular-nums;border:2px solid #fff}
+table.calor td.destaca{outline:3px solid #E59A00;outline-offset:-4px;font-weight:700}
+.filtre-assig{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 4px}
+.filtre-assig label{display:flex;align-items:center;gap:5px;font-weight:400;cursor:pointer}
+.ag-graella{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:6px 0 12px}
+.ag-targeta{border:1px solid var(--regla);border-left:4px solid var(--regla-forta);border-radius:6px;padding:10px 12px;background:var(--paper)}
+.ag-targeta p{margin:4px 0}
+.ag-targeta.vencuda{border-left-color:var(--suspes);background:var(--suspes-fons)}
+.ag-targeta.correccio{border-left-color:var(--np)}
+.ag-targeta.oberta{border-left-color:var(--ink)}
+.ag-targeta.pendent{border-left-color:var(--cian)}
+.ag-cap{display:flex;gap:8px;align-items:baseline}
+.ag-cap b{font-size:16px;color:var(--ink)}
+.ag-mesos{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:14px;margin-top:10px}
+table.ag-mes{border-collapse:collapse;width:100%;table-layout:fixed}
+table.ag-mes caption{text-align:left;font-weight:600;color:var(--ink);padding:0 0 4px}
+table.ag-mes th{font-size:11px;font-weight:500;color:var(--gris);padding:2px}
+table.ag-mes td{border:1px solid var(--regla);height:54px;vertical-align:top;padding:2px;font-size:11px}
+table.ag-mes td.buit{background:var(--pagina);border-color:transparent}
+table.ag-mes td.passat{background:#F7F8FB}
+table.ag-mes td.passat .num{color:var(--gris)}
+table.ag-mes td.avui{outline:2px solid var(--ink);outline-offset:-2px}
+table.ag-mes .num{display:block;font-weight:600;font-size:11px}
+.ag-ev{display:block;border-radius:3px;padding:0 3px;margin-top:2px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.llegenda .ag-ev{display:inline-block;width:12px;height:10px;padding:0;margin:0 5px 0 0;vertical-align:-1px}
+.ag-ev.obertura{background:var(--cian-suau);color:var(--text);border:1px solid var(--cian)}
+.ag-ev.lliurament{background:var(--ink);color:#fff}
+.ag-ev.correccio{background:var(--np-fons);color:var(--np);border:1px solid var(--np)}
+.ag-ev.tancament{background:var(--text);color:#fff}
+.ag-llista{margin-top:20px}
+.ag-llista tr.passada td{color:var(--gris)}
+@media print{.ag-mesos{grid-template-columns:1fr 1fr}.ag-targeta,table.ag-mes{break-inside:avoid}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -288,9 +332,12 @@ ca: {
     { t: "Si només portes les pràctiques", p: ["Entres igual que tothom, amb el teu correu i un codi. Veuràs les assignatures on fas pràctiques amb dues pestanyes: «Torns» i «Assistència». No tens accés a les aules ni a cap nota.", "A «Torns» hi ha l'alumnat apuntat a cada torn, per saber qui ha de venir cada dia.", "A «Assistència» obres la sessió i projectes el QR, com s'explica més avall."] },
     { t: "Torns de pràctiques", p: ["A la pestanya «Torns» de les assignatures amb pràctiques hi ha els torns (dia, horari, idioma i places) i l'alumnat de les teves aules que s'hi ha apuntat. Els torns i els canvis de torn els fa coordinació.", "Al quadern, la columna «Torn pràctiques» mostra el dia i l'horari de cada alumne. La columna «Avís torn» marca «Fora de torn» quan algú ha signat l'assistència amb el QR un dia o una hora que no eren els seus, o sense tenir torn; passa-hi el ratolí per veure'n el detall. Signar, se'l deixa signar igualment.", "Qui té les pràctiques convalidades no té torn ni genera avisos."] },
     { t: "Dates dels reptes", p: ["A la pestanya «Planificació» de l'assignatura hi ha les dates d'obertura, tancament i correcció de cada bloc de reptes, i el calendari del semestre.", "Al quadern, en passar el ratolí pel nom d'un repte veus quan tanca i fins quan es pot corregir.", "Si un repte ha passat la data de correcció i encara té alumnes sense nota, a dalt del quadern surt «Correcció vençuda» amb el repte i quants en falten."] },
-    { t: "Altres columnes i l'informe", p: ["A «Incidències» apunta peticions o problemes de l'alumne; a «NEE», les necessitats educatives reconegudes.", "«Repetidor» i «Convalida» els omple la coordinació a partir dels semestres anteriors.", "La pestanya «Informe» mostra estadístiques per aula, les notes posades per repte i la distribució de la nota final. Es pot descarregar o imprimir."] }
+    { t: "Altres columnes i l'informe", p: ["A «Incidències» apunta peticions o problemes de l'alumne; a «NEE», les necessitats educatives reconegudes.", "«Repetidor» i «Convalida» els omple la coordinació a partir dels semestres anteriors.", "La pestanya «Informe» mostra estadístiques per aula, les notes posades per repte i la distribució de la nota final. Es pot descarregar o imprimir."] },
+    { t: "Agenda de lliuraments i correccions", p: ["La pestanya «Agenda» de l'inici reuneix les dates de tots els reptes de les teves assignatures: obertura, lliurament (tancament) i fi de correcció, en un calendari i en una llista.", "A dalt hi ha el que demana atenció: correccions vençudes, reptes en correcció i lliuraments oberts, amb el percentatge de notes posades a les teves aules (nota o NP) i, si en veus més d'una, quantes en falten a cadascuna.", "«Afegeix-ho al meu calendari (.ics)» baixa un fitxer per importar a Google Calendar o a Outlook. Si les dates canvien, torna'l a importar: els esdeveniments s'actualitzen, no es dupliquen.", "Les dates les fixa la coordinació a la pestanya «Planificació» de cada assignatura."] },
+    { t: "Estadístiques comparatives de l'informe", p: ["«Reptes: dificultat i lliurament»: nota mitjana de cada repte en percentatge dels seus punts i percentatge de lliurament (notes / notes + NP) entre l'alumnat que ha lliurat algun repte. Hi surt marcat el repte amb la mitjana més baixa i el menys lliurat.", "«Comparació entre aules» (si veus més d'una aula): cada aula es compara amb la resta. Es marca amb ▲ o ▼ quan l'interval de confiança del 95 % de la diferència no inclou el 0 i l'efecte és com a mínim mitjà (d de Cohen de 0,5 o més). Amb menys de 5 notes no es compara.", "El mapa de calor mostra la mitjana de cada repte a cada aula: és la manera més justa de comparar criteris de correcció, perquè no depèn de quants reptes hi ha corregits. Si les aules no van igual d'avançades en la correcció, la Nota AC no es destaca.", "És una orientació, no un judici: l'alumnat d'una aula pot ser diferent i, amb moltes comparacions, alguna diferència pot sortir per atzar."] }
   ],
   coord: [
+    { t: "Informe: comparació per docent", p: ["A l'«Informe», la coordinació veu a més el nom del professorat al costat de cada aula i la taula «Per docent»: les aules de cada docent juntes comparades amb les dels altres, amb el mateix criteri de ▲ ▼. El professorat no veu ni els noms ni aquesta taula.", "El professorat de cada aula surt de «Professorat i permisos»."] },
     { t: "Crear una assignatura", p: ["A l'inici, «Crea una assignatura». Indica el nom, els codis de la UOC (format 18.100: un per a les aules en català i un altre per a les de castellà, perquè són diferents), un codi curt (el mateix cada semestre: serveix per trobar repetidors), el grau i el semestre.", "El panell sap l'idioma de cada aula pel nom: CAT 1 és en català i CAST 1 en castellà. Si en importar notes el CSV porta un codi de la UOC que no és el d'aquella aula (per exemple, el de castellà en una aula en català), t'avisa.", "Marca si té pràctiques. Amb pràctiques hi ha la columna Pra, la convalidació i l'assistència obligatòria; sense, no.", "Defineix els reptes i els seus punts. Han de sumar 100. Indica també les aules.", "Per no escriure'ls a mà, prem «Omple els reptes des d'un CSV de Canvas» i tria el CSV de notes de l'assignatura: en llegeix els codis (R1.1, R2.3, Pra…) i els punts de cada activitat.", "El panell crea un full de càlcul nou amb una pestanya per aula, a la mateixa carpeta de Drive on hi ha el full mestre. El pots moure a una altra carpeta quan vulguis: el panell el troba igualment.", "No hi canviïs capçaleres ni hi moguis columnes a mà."] },
     { t: "Canviar l'estructura", p: ["Dins de l'assignatura: «Configuració» i «Edita l'estructura».", "Pots reanomenar reptes, reordenar-los amb les fletxes, canviar-ne els punts i afegir-ne. Cada columna conserva les seves notes.", "Un repte només es pot eliminar si no té cap nota; una aula, si no té alumnat. «Amb o sense pràctiques» no es pot canviar un cop creada.", "Aquí també actives que el professorat vegi les altres aules en lectura."] },
     { t: "Planificar les dates dels reptes", p: ["A l'assignatura, pestanya «Planificació». Primer el calendari del semestre: indica el primer i l'últim dia i la data de tancament del curs, prem «Crea el calendari» i marca cada dia com a lectiu (L), no lectiu (N), festiu (F) o pràctiques (P). Tria el tipus i fes clic als dies; amb Majúscules + clic es marca tot un interval. Desa'l.", "El calendari és un per semestre i el comparteixen totes les assignatures: només cal fer-lo un cop.", "Després, «Proposa les dates segons el pes»: reparteix els dies lectius entre els blocs (R1, R2…) en proporció al seu pes. El pes és, per defecte, la suma dels punts del bloc; si vols repartir per crèdits, escriu-los a la columna «Pes per repartir».", "Tots els reptes d'un bloc (R1.1, R1.2…) tenen les mateixes dates. La correcció venç 10 dies després del tancament; la de l'últim bloc, el dia abans del tancament del curs.", "La proposta no es desa sola: canvia a mà les dates que vulguis i prem «Desa les dates». El professorat les veu, però no les pot canviar.", "«Descarrega les dates» et dona la taula per copiar-la a Canvas. El panell no canvia les dates de Canvas."] },
@@ -320,9 +367,12 @@ es: {
     { t: "Si solo llevas las prácticas", p: ["Entras igual que todo el mundo, con tu correo y un código. Verás las asignaturas donde haces prácticas con dos pestañas: «Turnos» y «Asistencia». No tienes acceso a las aulas ni a ninguna nota.", "En «Turnos» está el alumnado apuntado a cada turno, para saber quién tiene que venir cada día.", "En «Asistencia» abres la sesión y proyectas el QR, como se explica más abajo."] },
     { t: "Turnos de prácticas", p: ["En la pestaña «Turnos» de las asignaturas con prácticas están los turnos (día, horario, idioma y plazas) y el alumnado de tus aulas que se ha apuntado. Los turnos y los cambios de turno los hace coordinación.", "En el cuaderno, la columna «Torn pràctiques» muestra el día y el horario de cada alumno. La columna «Avís torn» marca «Fuera de turno» cuando alguien ha firmado la asistencia con el QR un día o una hora que no eran los suyos, o sin tener turno; pasa el ratón por encima para ver el detalle. Firmar, se le deja firmar igualmente.", "Quien tiene las prácticas convalidadas no tiene turno ni genera avisos."] },
     { t: "Fechas de los retos", p: ["En la pestaña «Planificación» de la asignatura están las fechas de apertura, cierre y corrección de cada bloque de retos, y el calendario del semestre.", "En el cuaderno, al pasar el ratón por el nombre de un reto ves cuándo cierra y hasta cuándo se puede corregir.", "Si un reto ha pasado la fecha de corrección y todavía tiene alumnos sin nota, arriba del cuaderno sale «Corrección vencida» con el reto y cuántos faltan."] },
-    { t: "Otras columnas y el informe", p: ["En «Incidencias» apunta peticiones o problemas del alumno; en «NEE», las necesidades educativas reconocidas.", "«Repetidor» y «Convalida» los rellena la coordinación a partir de los semestres anteriores.", "La pestaña «Informe» muestra estadísticas por aula, las notas puestas por reto y la distribución de la nota final. Se puede descargar o imprimir."] }
+    { t: "Otras columnas y el informe", p: ["En «Incidencias» apunta peticiones o problemas del alumno; en «NEE», las necesidades educativas reconocidas.", "«Repetidor» y «Convalida» los rellena la coordinación a partir de los semestres anteriores.", "La pestaña «Informe» muestra estadísticas por aula, las notas puestas por reto y la distribución de la nota final. Se puede descargar o imprimir."] },
+    { t: "Agenda de entregas y correcciones", p: ["La pestaña «Agenda» del inicio reúne las fechas de todos los retos de tus asignaturas: apertura, entrega (cierre) y fin de corrección, en un calendario y en una lista.", "Arriba está lo que pide atención: correcciones vencidas, retos en corrección y entregas abiertas, con el porcentaje de notas puestas en tus aulas (nota o NP) y, si ves más de una, cuántas faltan en cada una.", "«Añadirlo a mi calendario (.ics)» descarga un archivo para importar en Google Calendar o en Outlook. Si las fechas cambian, vuelve a importarlo: los eventos se actualizan, no se duplican.", "Las fechas las fija la coordinación en la pestaña «Planificación» de cada asignatura."] },
+    { t: "Estadísticas comparativas del informe", p: ["«Retos: dificultad y entrega»: nota media de cada reto en porcentaje de sus puntos y porcentaje de entrega (notas / notas + NP) entre el alumnado que ha entregado algún reto. Sale marcado el reto con la media más baja y el menos entregado.", "«Comparación entre aulas» (si ves más de un aula): cada aula se compara con el resto. Se marca con ▲ o ▼ cuando el intervalo de confianza del 95 % de la diferencia no incluye el 0 y el efecto es como mínimo medio (d de Cohen de 0,5 o más). Con menos de 5 notas no se compara.", "El mapa de calor muestra la media de cada reto en cada aula: es la forma más justa de comparar criterios de corrección, porque no depende de cuántos retos hay corregidos. Si las aulas no van igual de avanzadas en la corrección, la Nota AC no se destaca.", "Es una orientación, no un juicio: el alumnado de un aula puede ser distinto y, con muchas comparaciones, alguna diferencia puede salir por azar."] }
   ],
   coord: [
+    { t: "Informe: comparación por docente", p: ["En el «Informe», la coordinación ve además el nombre del profesorado junto a cada aula y la tabla «Por docente»: las aulas de cada docente juntas comparadas con las de los demás, con el mismo criterio de ▲ ▼. El profesorado no ve ni los nombres ni esta tabla.", "El profesorado de cada aula sale de «Profesorado y permisos»."] },
     { t: "Crear una asignatura", p: ["En el inicio, «Crear una asignatura». Indica el nombre, los códigos de la UOC (formato 18.100: uno para las aulas en catalán y otro para las de castellano, porque son distintos), un código corto (el mismo cada semestre: sirve para encontrar repetidores), el grado y el semestre.", "El panel sabe el idioma de cada aula por el nombre: CAT 1 es en catalán y CAST 1 en castellano. Si al importar notas el CSV trae un código de la UOC que no es el de esa aula (por ejemplo, el de castellano en un aula en catalán), te avisa.", "Marca si tiene prácticas. Con prácticas hay columna Pra, convalidación y asistencia obligatoria; sin ellas, no.", "Define los retos y sus puntos. Deben sumar 100. Indica también las aulas.", "Para no escribirlos a mano, pulsa «Rellenar los retos desde un CSV de Canvas» y elige el CSV de notas de la asignatura: lee los códigos (R1.1, R2.3, Pra…) y los puntos de cada actividad.", "El panel crea una hoja de cálculo nueva con una pestaña por aula, en la misma carpeta de Drive donde está la hoja maestra. Puedes moverla a otra carpeta cuando quieras: el panel la encuentra igualmente.", "No cambies cabeceras ni muevas columnas a mano."] },
     { t: "Cambiar la estructura", p: ["Dentro de la asignatura: «Configuración» y «Editar la estructura».", "Puedes renombrar retos, reordenarlos con las flechas, cambiar sus puntos y añadir más. Cada columna conserva sus notas.", "Un reto solo se puede eliminar si no tiene ninguna nota; un aula, si no tiene alumnado. «Con o sin prácticas» no se puede cambiar una vez creada.", "Aquí también activas que el profesorado vea las otras aulas en lectura."] },
     { t: "Planificar las fechas de los retos", p: ["En la asignatura, pestaña «Planificación». Primero el calendario del semestre: indica el primer y el último día y la fecha de cierre del curso, pulsa «Crear el calendario» y marca cada día como lectivo (L), no lectivo (N), festivo (F) o prácticas (P). Elige el tipo y haz clic en los días; con Mayúsculas + clic se marca todo un intervalo. Guárdalo.", "El calendario es uno por semestre y lo comparten todas las asignaturas: solo hay que hacerlo una vez.", "Después, «Proponer las fechas según el peso»: reparte los días lectivos entre los bloques (R1, R2…) en proporción a su peso. El peso es, por defecto, la suma de los puntos del bloque; si quieres repartir por créditos, escríbelos en la columna «Peso para repartir».", "Todos los retos de un bloque (R1.1, R1.2…) tienen las mismas fechas. La corrección vence 10 días después del cierre; la del último bloque, el día antes del cierre del curso.", "La propuesta no se guarda sola: cambia a mano las fechas que quieras y pulsa «Guardar las fechas». El profesorado las ve, pero no puede cambiarlas.", "«Descargar las fechas» te da la tabla para copiarla en Canvas. El panel no cambia las fechas de Canvas."] },
@@ -1019,7 +1069,82 @@ var ES = {
 " encara no té calendari. Crea'l a la pestanya Planificació per poder proposar les dates dels reptes.": " todavía no tiene calendario. Créalo en la pestaña Planificación para poder proponer las fechas de los retos.",
 "Torna a llegir els fulls": "Volver a leer las hojas",
 "Dades rellegides dels fulls": "Datos releídos de las hojas",
-" Només cal si algú ha editat un full de càlcul a mà: el panell treballa amb una còpia en memòria per anar més de pressa.": " Solo hace falta si alguien ha editado una hoja de cálculo a mano: el panel trabaja con una copia en memoria para ir más rápido."
+" Només cal si algú ha editat un full de càlcul a mà: el panell treballa amb una còpia en memòria per anar més de pressa.": " Solo hace falta si alguien ha editado una hoja de cálculo a mano: el panel trabaja con una copia en memoria para ir más rápido.",
+" (IC 95 %: entre ": " (IC 95 %: entre ",
+"Reptes: dificultat i lliurament": "Retos: dificultad y entrega",
+"Nota mitjana de cada repte en percentatge dels seus punts (entre qui té nota numèrica) i percentatge de lliurament entre l'alumnat actiu (qui ha lliurat algun repte): notes / (notes + NP). Les cel·les buides, per corregir, no compten.": "Nota media de cada reto en porcentaje de sus puntos (entre quien tiene nota numérica) y porcentaje de entrega entre el alumnado activo (quien ha entregado algún reto): notas / (notas + NP). Las celdas vacías, por corregir, no cuentan.",
+"sense dades": "sin datos",
+"Repte": "Reto",
+"Nota mitjana (% dels punts)": "Nota media (% de los puntos)",
+"Lliurament": "Entrega",
+"Notes": "Notas",
+"Nota mitjana més baixa": "Nota media más baja",
+"Menys lliurat": "Menos entregado",
+"per corregir": "por corregir",
+"Només veus una aula d'aquesta assignatura: no hi ha comparació entre aules.": "Solo ves un aula de esta asignatura: no hay comparación entre aulas.",
+"Comparació entre aules": "Comparación entre aulas",
+"Cada aula es compara amb la resta d'aules juntes. El punt és la mitjana i la línia, l'interval de confiança del 95 %; la línia discontínua és la mitjana de totes les aules. Es destaca (▲ ▼) quan l'interval de la diferència no inclou el 0 i l'efecte és com a mínim mitjà (|d| ≥ 0,5). Amb menys de 5 notes no es compara. És una orientació: l'alumnat d'una aula pot ser diferent i, amb moltes comparacions, alguna pot sortir per atzar.": "Cada aula se compara con el resto de aulas juntas. El punto es la media y la línea, el intervalo de confianza del 95 %; la línea discontinua es la media de todas las aulas. Se destaca (▲ ▼) cuando el intervalo de la diferencia no incluye el 0 y el efecto es como mínimo medio (|d| ≥ 0,5). Con menos de 5 notas no se compara. Es una orientación: el alumnado de un aula puede ser distinto y, con muchas comparaciones, alguna puede salir por azar.",
+" (sobre ": " (sobre ",
+"Les aules no van igual d'avançades en la correcció de: ": "Las aulas no van igual de avanzadas en la corrección de: ",
+". La Nota AC encara no és comparable i no se'n destaca cap diferència; mira la taula de reptes.": ". La Nota AC todavía no es comparable y no se destaca ninguna diferencia; mira la tabla de retos.",
+"Mitjana": "Media",
+"Diferència amb la resta": "Diferencia con el resto",
+"massa poques notes per comparar": "demasiado pocas notas para comparar",
+"Totes les aules": "Todas las aulas",
+"Nota mitjana per repte i aula (% dels punts)": "Nota media por reto y aula (% de los puntos)",
+"Com més fosc, més alta la mitjana. ▲ ▼: l'aula posa notes clarament diferents de la resta en aquell repte (mateix criteri que a dalt). Passa el ratolí per una cel·la per veure'n el detall.": "Cuanto más oscuro, más alta la media. ▲ ▼: el aula pone notas claramente distintas del resto en ese reto (mismo criterio que arriba). Pasa el ratón por una celda para ver el detalle.",
+"Totes": "Todas",
+"sense notes": "sin notas",
+"% dels punts, ": "% de los puntos, ",
+". Lliurament: ": ". Entrega: ",
+". Diferència amb la resta: ": ". Diferencia con el resto: ",
+"Per docent": "Por docente",
+"Totes les aules de cada docent juntes, comparades amb les aules dels altres. Només ho veu la coordinació.": "Todas las aulas de cada docente juntas, comparadas con las aulas de los demás. Solo lo ve la coordinación.",
+"Docent": "Docente",
+"Diferència amb la resta: ": "Diferencia con el resto: ",
+"Mitjana ": "Media ",
+", interval entre ": ", intervalo entre ",
+": nota mitjana (% dels punts)": ": nota media (% de los puntos)",
+": lliurament (%)": ": entrega (%)",
+"Carregant l'agenda…": "Cargando la agenda…",
+"avui": "hoy",
+"demà": "mañana",
+"ahir": "ayer",
+"d'aquí a ": "dentro de ",
+" dies": " días",
+"fa ": "hace ",
+"Fi de correcció": "Fin de corrección",
+"Agenda": "Agenda",
+"Agenda de lliuraments i correccions": "Agenda de entregas y correcciones",
+"Dates dels reptes de les assignatures que veus. L'avanç de la correcció compta les cel·les amb nota o NP de les teves aules.": "Fechas de los retos de las asignaturas que ves. El avance de la corrección cuenta las celdas con nota o NP de tus aulas.",
+"Afegeix-ho al meu calendari (.ics)": "Añadirlo a mi calendario (.ics)",
+"Obre el fitxer o importa'l des de Google Calendar o Outlook.": "Abre el archivo o impórtalo desde Google Calendar u Outlook.",
+"No tens cap assignatura activa amb reptes.": "No tienes ninguna asignatura activa con retos.",
+"Assignatures que es mostren": "Asignaturas que se muestran",
+"Encara no tenen dates: ": "Todavía no tienen fechas: ",
+". La coordinació les posa a la pestanya Planificació de cada assignatura.": ". La coordinación las pone en la pestaña Planificación de cada asignatura.",
+" de notes posades": " de notas puestas",
+" de notes posades (": " de notas puestas (",
+"Falten: ": "Faltan: ",
+"Correccions vençudes": "Correcciones vencidas",
+"Calia tenir-ho corregit el ": "Había que tenerlo corregido el ",
+"En correcció": "En corrección",
+"Correcció fins al ": "Corrección hasta el ",
+"Sense data de correcció.": "Sin fecha de corrección.",
+"Lliuraments oberts": "Entregas abiertas",
+"L'alumnat lliura fins al ": "El alumnado entrega hasta el ",
+"Sense data de tancament.": "Sin fecha de cierre.",
+"S'obren en les dues properes setmanes": "Se abren en las dos próximas semanas",
+"S'obre el ": "Se abre el ",
+"Ara mateix no hi ha cap repte obert ni cap correcció pendent.": "Ahora mismo no hay ningún reto abierto ni ninguna corrección pendiente.",
+"Calendari": "Calendario",
+"Totes les dates en una llista": "Todas las fechas en una lista",
+"Data": "Fecha",
+"Què": "Qué",
+"Correcció vençuda": "Corrección vencida",
+"Corregit": "Corregido",
+"Reptes i correccions": "Retos y correcciones",
+"Activitats: ": "Actividades: "
 };
 var ES_NOMS = {
 "Nom i Cognoms": "Nombre y apellidos",
@@ -1107,6 +1232,7 @@ function pintaPestanyes() {
   if (!S.assig) {
     $("curs").textContent = S.ini.titol;
     tab(L("Assignatures"), S.vista === "inici", function () { canviaVista(obreInici); });
+    if ((S.ini.assignatures || []).some(function (a) { return !a.arxivada && !a.nomesPra; })) tab(L("Agenda"), S.vista === "agenda", function () { canviaVista(obreAgenda); });
     if (S.vista === "cerca") tab(L("Cerca"), true, function () {});
     p.appendChild(el("span", { class: "sep" }));
     if (esCoord()) {
@@ -1672,6 +1798,7 @@ function obreInforme() {
         el("tbody", null, dades.slice(1).map(function (f) { return el("tr", null, f.map(function (v, i) { return el("td", { class: i ? "n" : "", text: String(v), style: i ? "" : "font-weight:500" }); })); }))]);
     };
     full.appendChild(taula(taulaInforme(r)));
+    if (r.analisi) pintaAnalisi(full, r);
     full.appendChild(el("h2", { class: "sub-titol", text: L("Notes posades per repte") }));
     full.appendChild(el("p", { class: "sub", text: L("Alumnes amb nota o NP a cada repte, per aula.") }));
     var cols = r.aules.concat([r.global]);
@@ -1696,7 +1823,7 @@ function taulaInforme(r) {
   var amb = function (k) { return function (a) { return a[k] + (a.n ? " (" + pct(a[k], a.n) + ")" : ""); }; };
   var files = [fila("", function (a) { return a.nom; }), fila(L("Alumnes"), function (a) { return a.n; }), fila(L("Repetidors"), function (a) { return a.repetidors; })];
   if (r.practiques) files.push(fila(L("Pra convalidada"), function (a) { return a.convalidats; }), fila(L("Assistència a pràctiques: sí"), function (a) { return a.assistSi; }), fila(L("Assistència a pràctiques: no"), function (a) { return a.assistNo; }));
-  return files.concat([
+  files = files.concat([
     fila(L("Cap activitat lliurada (NP a tota l'AC)"), amb("senseLliurar")), fila(L("Amb algun NP a l'avaluació contínua"), amb("ambNP")),
     fila(L("Mitjana del percentatge d'activitats lliurades"), function (a) { return a.mitjaLliurament == null ? "" : fmt(100 * a.mitjaLliurament, 0) + "%"; }),
     fila(L("Nota AC inferior a 50"), amb("suspesAC")), fila(L("Suspenen l'AC sense cap NP"), amb("suspesSenseNP")), fila(L("No poden fer la PAF"), amb("noPotPAF")),
@@ -1705,6 +1832,12 @@ function taulaInforme(r) {
     fila(L("Nota AC: mínima i màxima"), function (a) { return a.minAC == null ? "" : fmt(a.minAC) + " – " + fmt(a.maxAC); }),
     fila(L("Presentats a la PAF"), function (a) { return a.presentatsPAF; }), fila(L("Nota PAF: mitjana"), function (a) { return fmt(a.mitjaPAF); }), fila(L("Nota PAF: mínima i màxima"), function (a) { return a.minPAF == null ? "" : fmt(a.minPAF) + " – " + fmt(a.maxPAF); }), fila(L("Nota PAF: desviació"), function (a) { return fmt(a.desvPAF); }),
     fila(L("Nota final: mitjana"), function (a) { return fmt(a.mitjaFinal); }), fila(L("Aproven l'assignatura"), amb("aprovats")), fila(L("Matrícules d'honor validades"), function (a) { return a.mh; })]);
+  if (r.analisi) r.analisi.reptes.forEach(function (x) {
+    var v = x.aules.concat([x.global]);
+    files.push([x.codi + L(": nota mitjana (% dels punts)")].concat(v.map(function (a) { return a.mitjana == null ? "" : fmt(a.mitjana, 1); })));
+    files.push([x.codi + L(": lliurament (%)")].concat(v.map(function (a) { return a.lliurament == null ? "" : fmt(a.lliurament, 1); })));
+  });
+  return files;
 }
 
 // ================== PROFESSORAT ==================
@@ -2446,9 +2579,280 @@ function canviaIdioma(id) {
     else if (v === "torns" && S.assig) obreTorns();
     else if (v === "prof") obreProfessorat();
     else if (v === "mh") obreMH();
+    else if (v === "agenda") obreAgenda();
     else if (v === "ajuda") obreAjuda();
     else obreInici();
   });
+}
+
+function nomAulaDocent(an, i, nom) { var d = an.docents && an.docents[i]; return d && d.length ? nom + " (" + d.join(", ") + ")" : nom; }
+
+function signe(v, dec) { return v == null ? "" : (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), dec == null ? 1 : dec); }
+
+function marcaDif(c) { return c && c.destaca ? (c.dif > 0 ? "▲ " : "▼ ") : ""; }
+
+function textCompara(c, unitat) {
+  if (!c) return "";
+  return signe(c.dif) + unitat + L(" (IC 95 %: entre ") + signe(c.lo) + L(" i ") + signe(c.hi) + "; d = " + (c.d == null ? "–" : signe(c.d, 2)) + ")";
+}
+
+function pintaAnalisi(full, r) {
+  var an = r.analisi, multi = r.aules.length > 1;
+  // ----- Reptes
+  full.appendChild(el("h2", { class: "sub-titol", text: L("Reptes: dificultat i lliurament") }));
+  full.appendChild(el("p", { class: "sub", style: "max-width:85ch", text: L("Nota mitjana de cada repte en percentatge dels seus punts (entre qui té nota numèrica) i percentatge de lliurament entre l'alumnat actiu (qui ha lliurat algun repte): notes / (notes + NP). Les cel·les buides, per corregir, no compten.") }));
+  var barra = function (v, color) {
+    return el("div", { class: "barra-h", role: "img", "aria-label": v == null ? L("sense dades") : fmt(v, 0) + "%" }, [el("i", { style: "width:" + (v == null ? 0 : Math.max(0, Math.min(100, v))) + "%;background:" + color })]);
+  };
+  full.appendChild(el("table", { class: "t reptes-graf" }, [
+    el("thead", null, [el("tr", null, [el("th", { text: L("Repte") }), el("th", { class: "n", text: L("Punts") }), el("th", { text: L("Nota mitjana (% dels punts)") }), el("th", { text: L("Lliurament") }), el("th", { class: "n", text: L("Notes") }), el("th", { text: "" })])]),
+    el("tbody", null, an.reptes.map(function (x) {
+      var g = x.global, xips = [];
+      if (x.codi === an.dificil) xips.push(el("span", { class: "xip no", text: L("Nota mitjana més baixa") }));
+      if (x.codi === an.pocLliurat) xips.push(el("span", { class: "xip np", text: L("Menys lliurat") }));
+      if (g.pendents) xips.push(el("span", { class: "sub", text: plural(g.pendents, L("per corregir"), L("per corregir")) }));
+      return el("tr", null, [el("td", { text: x.codi, style: "font-weight:600" }), el("td", { class: "n", text: fmt(x.punts, 0) }),
+        el("td", null, [el("div", { class: "barra-fila" }, [barra(g.mitjana, "var(--ink)"), el("span", { text: g.mitjana == null ? "–" : fmt(g.mitjana, 0) + "%" })])]),
+        el("td", null, [el("div", { class: "barra-fila" }, [barra(g.lliurament, "var(--ink-2)"), el("span", { text: g.lliurament == null ? "–" : fmt(g.lliurament, 0) + "%" })])]),
+        el("td", { class: "n", text: String(g.n) }), el("td", null, xips)]);
+    }))]));
+
+  // ----- Aules
+  if (!multi) {
+    full.appendChild(el("p", { class: "sub", style: "margin-top:14px", text: L("Només veus una aula d'aquesta assignatura: no hi ha comparació entre aules.") }));
+    return;
+  }
+  full.appendChild(el("h2", { class: "sub-titol", text: L("Comparació entre aules") }));
+  full.appendChild(el("p", { class: "sub", style: "max-width:85ch", text: L("Cada aula es compara amb la resta d'aules juntes. El punt és la mitjana i la línia, l'interval de confiança del 95 %; la línia discontínua és la mitjana de totes les aules. Es destaca (▲ ▼) quan l'interval de la diferència no inclou el 0 i l'efecte és com a mínim mitjà (|d| ≥ 0,5). Amb menys de 5 notes no es compara. És una orientació: l'alumnat d'una aula pot ser diferent i, amb moltes comparacions, alguna pot sortir per atzar.") }));
+  an.mesures.forEach(function (ms) {
+    if (!ms.global.n) return;
+    full.appendChild(el("h3", { text: ms.nom + L(" (sobre ") + ms.escala + ")" }));
+    if (ms.correccioDesigual) full.appendChild(el("p", { class: "avis", text: L("Les aules no van igual d'avançades en la correcció de: ") + ms.correccioDesigual.join(", ") + L(". La Nota AC encara no és comparable i no se'n destaca cap diferència; mira la taula de reptes.") }));
+    full.appendChild(el("table", { class: "t punts-ic" }, [
+      el("thead", null, [el("tr", null, [el("th", { text: "Aula" }), el("th", { class: "n", text: L("Notes") }), el("th", { class: "n", text: L("Mitjana") }), el("th", { text: "" }), el("th", { text: L("Diferència amb la resta") })])]),
+      el("tbody", null, ms.aules.map(function (x, i) {
+        return el("tr", { class: x.compara && x.compara.destaca ? "destaca" : "" }, [el("td", { text: nomAulaDocent(an, i, x.nom), style: "font-weight:500" }), el("td", { class: "n", text: String(x.n) }),
+          el("td", { class: "n", text: x.mitjana == null ? "–" : fmt(x.mitjana, 1) }), el("td", { class: "graf" }, [puntIC(x, ms)]),
+          el("td", { text: x.compara ? marcaDif(x.compara) + textCompara(x.compara, "") : (x.n ? L("massa poques notes per comparar") : "") })]);
+      }).concat([el("tr", { class: "total" }, [el("td", { text: L("Totes les aules") }), el("td", { class: "n", text: String(ms.global.n) }), el("td", { class: "n", text: fmt(ms.global.mitjana, 1) }), el("td", { class: "graf" }, [puntIC(ms.global, ms)]), el("td")])]))]));
+  });
+
+  // ----- Mapa de calor: reptes x aules
+  full.appendChild(el("h3", { text: L("Nota mitjana per repte i aula (% dels punts)") }));
+  full.appendChild(el("p", { class: "sub", style: "max-width:85ch", text: L("Com més fosc, més alta la mitjana. ▲ ▼: l'aula posa notes clarament diferents de la resta en aquell repte (mateix criteri que a dalt). Passa el ratolí per una cel·la per veure'n el detall.") }));
+  var tots = []; an.reptes.forEach(function (x) { x.aules.forEach(function (a) { if (a.mitjana != null) tots.push(a.mitjana); }); });
+  var mn = Math.min.apply(null, tots.concat([100])), mx = Math.max.apply(null, tots.concat([0]));
+  full.appendChild(el("table", { class: "t calor" }, [
+    el("thead", null, [el("tr", null, [el("th", { text: L("Repte") })].concat(r.aules.map(function (a, i) { return el("th", { class: "n", text: nomAulaDocent(an, i, a.nom) }); })).concat([el("th", { class: "n", text: L("Totes") })]))]),
+    el("tbody", null, an.reptes.map(function (x) {
+      return el("tr", null, [el("td", { text: x.codi, style: "font-weight:600" })].concat(x.aules.map(function (a, i) {
+        var c = a.compara, td = el("td", { class: "n" + (c && c.destaca ? " destaca" : ""), text: a.mitjana == null ? "–" : marcaDif(c) + fmt(a.mitjana, 0) });
+        if (a.mitjana != null) {
+          var k = mx > mn ? (a.mitjana - mn) / (mx - mn) : 0.5;
+          td.style.background = colorCalor(k); td.style.color = k > 0.55 ? "#fff" : "var(--text)";
+        }
+        td.title = r.aules[i].nom + ", " + x.codi + ": " + (a.mitjana == null ? L("sense notes") : fmt(a.mitjana, 1) + L("% dels punts, ") + plural(a.n, L("nota"), L("notes"))) +
+          (a.lliurament == null ? "" : L(". Lliurament: ") + fmt(a.lliurament, 0) + "%") + (c ? L(". Diferència amb la resta: ") + textCompara(c, L(" punts")) : "") + ".";
+        return td;
+      })).concat([el("td", { class: "n", text: x.global.mitjana == null ? "–" : fmt(x.global.mitjana, 0), style: "font-weight:600" })]));
+    }))]));
+
+  // ----- Professorat (només coordinació)
+  if (an.professorat && an.professorat.length > 1) {
+    full.appendChild(el("h3", { text: L("Per docent") }));
+    full.appendChild(el("p", { class: "sub", style: "max-width:85ch", text: L("Totes les aules de cada docent juntes, comparades amb les aules dels altres. Només ho veu la coordinació.") }));
+    full.appendChild(el("table", { class: "t" }, [
+      el("thead", null, [el("tr", null, [el("th", { text: L("Docent") }), el("th", { text: L("Aules") })].concat(an.mesures.map(function (ms) { return el("th", { class: "n", text: ms.nom }); })))]),
+      el("tbody", null, an.professorat.map(function (p) {
+        return el("tr", null, [el("td", { text: p.nom, style: "font-weight:500" }), el("td", { text: p.aules.join(", ") })].concat(p.mesures.map(function (x, k) {
+          var c = x.compara, parcial = k === 0 && an.mesures[0].correccioDesigual;
+          if (c && parcial) c.destaca = false;
+          return el("td", { class: "n" + (c && c.destaca ? " destaca" : ""), title: c ? L("Diferència amb la resta: ") + textCompara(c, "") : "",
+            text: x.mitjana == null ? "–" : marcaDif(c) + fmt(x.mitjana, 1) + (c ? " (" + signe(c.dif) + ")" : "") });
+        })));
+      }))]));
+  }
+}
+
+function puntIC(x, ms) {
+  var W = 300, H = 22, pad = 6, esc = function (v) { return pad + (W - 2 * pad) * Math.max(0, Math.min(1, v / ms.escala)); };
+  var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  var mk = function (tag, at) { var e = document.createElementNS(ns, tag); Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); svg.appendChild(e); return e; };
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("class", "tira"); svg.setAttribute("width", W); svg.setAttribute("height", H);
+  svg.setAttribute("role", "img"); svg.setAttribute("aria-label", x.mitjana == null ? L("sense dades") : L("Mitjana ") + fmt(x.mitjana, 1) + (x.ic ? L(", interval entre ") + fmt(x.ic[0], 1) + L(" i ") + fmt(x.ic[1], 1) : ""));
+  [0, 0.5, 1].forEach(function (f) { mk("line", { x1: esc(f * ms.escala), x2: esc(f * ms.escala), y1: 4, y2: H - 4, stroke: "var(--regla)", "stroke-width": 1 }); });
+  mk("line", { x1: pad, x2: W - pad, y1: H / 2, y2: H / 2, stroke: "var(--regla)", "stroke-width": 1 });
+  if (ms.global.mitjana != null) mk("line", { x1: esc(ms.global.mitjana), x2: esc(ms.global.mitjana), y1: 1, y2: H - 1, stroke: "var(--gris)", "stroke-width": 1, "stroke-dasharray": "3 2" });
+  if (x.mitjana == null) return svg;
+  var dest = x.compara && x.compara.destaca, col = dest ? "var(--np)" : "var(--ink)";
+  if (x.ic) mk("line", { x1: esc(x.ic[0]), x2: esc(x.ic[1]), y1: H / 2, y2: H / 2, stroke: col, "stroke-width": 2, "stroke-linecap": "round" });
+  mk("circle", { cx: esc(x.mitjana), cy: H / 2, r: 5, fill: col, stroke: "#fff", "stroke-width": 2 });
+  return svg;
+}
+
+function colorCalor(k) {
+  var a = [238, 240, 250], b = [0, 0, 120], m = function (i) { return Math.round(a[i] + (b[i] - a[i]) * k); };
+  return "rgb(" + m(0) + "," + m(1) + "," + m(2) + ")";
+}
+
+function obreAgenda() {
+  S.vista = "agenda"; S.assig = null; clearInterval(S.timer); pintaPestanyes(); carregant(L("Carregant l'agenda…"));
+  api("apiAgenda").then(function (r) { S.agenda = r; S.agendaFiltre = S.agendaFiltre || {}; pintaAgenda(); }).catch(function (e) { carregant(e.message); });
+}
+
+function diesFins(de, a) { return Math.round((Date.parse(a + "T00:00:00Z") - Date.parse(de + "T00:00:00Z")) / 86400000); }
+
+function textDies(n) { return n === 0 ? L("avui") : n === 1 ? L("demà") : n === -1 ? L("ahir") : n > 0 ? L("d'aquí a ") + n + L(" dies") : L("fa ") + (-n) + L(" dies"); }
+
+function nomCurtAssig(a, totes) {
+  if (a.codi && totes.filter(function (x) { return x.codi === a.codi; }).length === 1) return a.codi;
+  var p = a.nom.split(" ")[0];
+  return totes.filter(function (x) { return x.nom.split(" ")[0] === p; }).length > 1 ? a.nom : p;
+}
+
+function estatBloc(b, avui) {
+  if (!b.inici && !b.fi) return "sensedates";
+  var p = b.progres, complet = p && p.total > 0 && p.posades >= p.total;
+  if (b.inici && avui < b.inici) return "pendent";
+  if (!b.fi || avui <= b.fi) return "oberta";
+  if (complet) return "corregit";
+  if (b.correccio && avui > b.correccio) return "vencuda";
+  return "correccio";
+}
+
+function esdevenimentsAgenda(r, visibles) {
+  var ev = [];
+  visibles.forEach(function (a) {
+    var curt = nomCurtAssig(a, r.assignatures);
+    a.blocs.forEach(function (b) {
+      var base = { a: a, b: b, curt: curt };
+      if (b.inici) ev.push(Object.assign({ data: b.inici, tipus: "obertura" }, base));
+      if (b.fi) ev.push(Object.assign({ data: b.fi, tipus: "lliurament" }, base));
+      if (b.correccio) ev.push(Object.assign({ data: b.correccio, tipus: "correccio" }, base));
+    });
+  });
+  Object.keys(r.calendaris).forEach(function (s) {
+    var c = r.calendaris[s];
+    if (c && c.tancament && visibles.some(function (a) { return a.semestre === s; })) ev.push({ data: c.tancament, tipus: "tancament", semestre: s });
+  });
+  return ev.sort(function (x, y) { return x.data < y.data ? -1 : x.data > y.data ? 1 : 0; });
+}
+
+function tipusAgenda(t) { return { obertura: L("Obertura"), lliurament: L("Lliurament"), correccio: L("Fi de correcció"), tancament: L("Tancament del curs") }[t]; }
+
+function textEsdeveniment(e) { return e.tipus === "tancament" ? L("Tancament del curs ") + e.semestre : tipusAgenda(e.tipus) + " " + e.b.bloc + " · " + e.a.nom; }
+
+function pintaAgenda() {
+  var r = S.agenda, avui = r.avui, m = $("main"); m.innerHTML = ""; $("peu").style.display = "none";
+  var full = el("div", { class: "full agenda" });
+  var visibles = r.assignatures.filter(function (a) { return !S.agendaFiltre[a.id]; });
+  full.appendChild(el("div", { style: "display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap" }, [
+    el("div", { style: "flex:1;min-width:240px" }, [el("h2", { text: L("Agenda de lliuraments i correccions") }),
+      el("p", { class: "sub", text: L("Dates dels reptes de les assignatures que veus. L'avanç de la correcció compta les cel·les amb nota o NP de les teves aules.") })]),
+    el("button", { class: "boto no-imprimeix", text: L("Afegeix-ho al meu calendari (.ics)"), onclick: function () { baixa("agenda_reptes.ics", icsAgenda(r, visibles), "text/calendar;charset=utf-8"); torrada(L("Obre el fitxer o importa'l des de Google Calendar o Outlook.")); } }),
+    el("button", { class: "boto no-imprimeix", text: L("Imprimeix o desa en PDF"), onclick: function () { window.print(); } })]));
+  if (!r.assignatures.length) { full.appendChild(el("p", { text: L("No tens cap assignatura activa amb reptes.") })); m.appendChild(full); return; }
+  if (r.assignatures.length > 1) full.appendChild(el("div", { class: "filtre-assig no-imprimeix", role: "group", "aria-label": L("Assignatures que es mostren") }, r.assignatures.map(function (a) {
+    var cb = el("input", { type: "checkbox" }); cb.checked = !S.agendaFiltre[a.id];
+    cb.addEventListener("change", function () { S.agendaFiltre[a.id] = !cb.checked; pintaAgenda(); });
+    return el("label", null, [cb, " " + a.nom]);
+  })));
+  var senseDates = visibles.filter(function (a) { return !a.blocs.some(function (b) { return b.inici || b.fi || b.correccio; }); });
+  if (senseDates.length) full.appendChild(el("p", { class: "avis", text: L("Encara no tenen dates: ") + senseDates.map(function (a) { return a.nom; }).join(", ") + L(". La coordinació les posa a la pestanya Planificació de cada assignatura.") }));
+
+  // ----- Ara
+  var grups = { vencuda: [], correccio: [], oberta: [], properes: [] };
+  visibles.forEach(function (a) {
+    a.blocs.forEach(function (b) {
+      var e = estatBloc(b, avui), x = { a: a, b: b };
+      if (grups[e]) grups[e].push(x);
+      else if (e === "pendent" && diesFins(avui, b.inici) <= 14) grups.properes.push(x);
+    });
+  });
+  var progres = function (b, ambAules) {
+    var p = b.progres; if (!p) return [];
+    var fills = [el("div", { class: "avanc", role: "img", "aria-label": pct(p.posades, p.total) + L(" de notes posades") }, [el("i", { style: "width:" + (p.total ? 100 * p.posades / p.total : 0) + "%" })]),
+      el("span", { class: "sub", text: pct(p.posades, p.total) + L(" de notes posades (") + p.posades + L(" de ") + p.total + ")" })];
+    if (ambAules && b.perAula.length > 1) {
+      var falten = b.perAula.filter(function (x) { return x.posades < x.total; });
+      if (falten.length) fills.push(el("p", { class: "sub", text: L("Falten: ") + falten.map(function (x) { return x.aula + " (" + (x.total - x.posades) + ")"; }).join(", ") }));
+    }
+    return fills;
+  };
+  var targeta = function (x, cls, linia, ambProg) {
+    return el("div", { class: "ag-targeta " + cls }, [el("div", { class: "ag-cap" }, [el("b", { text: x.b.bloc }), el("span", { text: x.a.nom })]), el("p", { text: linia })]
+      .concat(ambProg ? progres(x.b, true) : []));
+  };
+  var seccio = function (titol, llista, cls, linia, ambProg) {
+    if (!llista.length) return;
+    full.appendChild(el("h3", { text: titol + " (" + llista.length + ")" }));
+    full.appendChild(el("div", { class: "ag-graella" }, llista.map(function (x) { return targeta(x, cls, linia(x), ambProg); })));
+  };
+  var ordena = function (k) { return function (x, y) { return x.b[k] < y.b[k] ? -1 : 1; }; };
+  seccio(L("Correccions vençudes"), grups.vencuda.sort(ordena("correccio")), "vencuda", function (x) { return L("Calia tenir-ho corregit el ") + dataCurta(x.b.correccio) + " (" + textDies(diesFins(avui, x.b.correccio)) + ")."; }, true);
+  seccio(L("En correcció"), grups.correccio.sort(ordena("correccio")), "correccio", function (x) { return x.b.correccio ? L("Correcció fins al ") + dataCurta(x.b.correccio) + " (" + textDies(diesFins(avui, x.b.correccio)) + ")." : L("Sense data de correcció."); }, true);
+  seccio(L("Lliuraments oberts"), grups.oberta.sort(ordena("fi")), "oberta", function (x) { return x.b.fi ? L("L'alumnat lliura fins al ") + dataCurta(x.b.fi) + " (" + textDies(diesFins(avui, x.b.fi)) + ")." : L("Sense data de tancament."); }, false);
+  seccio(L("S'obren en les dues properes setmanes"), grups.properes.sort(ordena("inici")), "pendent", function (x) { return L("S'obre el ") + dataCurta(x.b.inici) + " (" + textDies(diesFins(avui, x.b.inici)) + ")."; }, false);
+  if (!grups.vencuda.length && !grups.correccio.length && !grups.oberta.length && !grups.properes.length && !senseDates.length)
+    full.appendChild(el("p", { style: "margin-top:12px", text: L("Ara mateix no hi ha cap repte obert ni cap correcció pendent.") }));
+
+  // ----- Calendari
+  var ev = esdevenimentsAgenda(r, visibles);
+  full.appendChild(el("h3", { style: "margin-top:26px", text: L("Calendari") }));
+  full.appendChild(el("div", { class: "llegenda" }, ["obertura", "lliurament", "correccio", "tancament"].map(function (t) { return el("span", null, [el("i", { class: "ag-ev " + t }), tipusAgenda(t)]); })));
+  if (ev.length) full.appendChild(calendariAgenda(r, ev, avui));
+
+  // ----- Llista
+  var det = el("details", { class: "ag-llista" }, [el("summary", { text: L("Totes les dates en una llista") })]);
+  det.appendChild(el("table", { class: "t" }, [el("thead", null, [el("tr", null, [L("Data"), L("Què"), L("Assignatura"), L("Estat")].map(function (h) { return el("th", { text: h }); }))]),
+    el("tbody", null, ev.map(function (e) {
+      var est = e.b ? estatBloc(e.b, avui) : "";
+      var nomEst = { pendent: L("Pendent"), oberta: L("Oberta"), correccio: L("En correcció"), vencuda: L("Correcció vençuda"), corregit: L("Corregit") }[est] || "";
+      return el("tr", { class: e.data < avui ? "passada" : "" }, [el("td", { text: dataCurta(e.data) }), el("td", { text: e.tipus === "tancament" ? tipusAgenda("tancament") : tipusAgenda(e.tipus) + " " + e.b.bloc + " (" + e.b.activitats.join(", ") + ")" }),
+        el("td", { text: e.a ? e.a.nom : e.semestre }), el("td", { text: nomEst })]);
+    }))]));
+  full.appendChild(det);
+  m.appendChild(full);
+}
+
+function calendariAgenda(r, ev, avui) {
+  var cals = Object.keys(r.calendaris).map(function (s) { return r.calendaris[s]; }).filter(Boolean);
+  var ini = ev[0].data, fi = ev[ev.length - 1].data;
+  cals.forEach(function (c) { if (c.inici < ini) ini = c.inici; if (c.fi > fi) fi = c.fi; });
+  var perDia = {}; ev.forEach(function (e) { (perDia[e.data] = perDia[e.data] || []).push(e); });
+  var MESOS = [L("Gener"), L("Febrer"), L("Març"), L("Abril"), L("Maig"), L("Juny"), L("Juliol"), L("Agost"), L("Setembre"), L("Octubre"), L("Novembre"), L("Desembre")], SETMANA = [L("Dl"), L("Dt"), L("Dc"), L("Dj"), L("Dv"), L("Ds"), L("Dg")];
+  var cont = el("div", { class: "ag-mesos" }), d = ini.substring(0, 8) + "01";
+  while (d <= fi) {
+    var any = +d.substring(0, 4), mes = +d.substring(5, 7), dies = new Date(Date.UTC(any, mes, 0)).getUTCDate();
+    var primer = (new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7, cos = el("tbody"), fila = el("tr");
+    for (var k = 0; k < primer; k++) fila.appendChild(el("td", { class: "buit" }));
+    for (var n = 1; n <= dies; n++) {
+      var iso = d.substring(0, 8) + ("0" + n).slice(-2), es = perDia[iso] || [];
+      var td = el("td", { class: (iso === avui ? L("avui") : "") + (iso < avui ? " passat" : "") }, [el("span", { class: "num", text: String(n) })].concat(es.map(function (e) {
+        return el("span", { class: "ag-ev " + e.tipus, title: dataCurta(e.data) + ": " + textEsdeveniment(e), text: e.tipus === "tancament" ? L("Tancament") : e.b.bloc + " " + e.curt });
+      })));
+      fila.appendChild(td);
+      if ((primer + n) % 7 === 0) { cos.appendChild(fila); fila = el("tr"); }
+    }
+    if (fila.children.length) { while (fila.children.length < 7) fila.appendChild(el("td", { class: "buit" })); cos.appendChild(fila); }
+    cont.appendChild(el("table", { class: "ag-mes" }, [el("caption", { text: MESOS[mes - 1] + " " + any }), el("thead", null, [el("tr", null, SETMANA.map(function (x) { return el("th", { text: x }); }))]), cos]));
+    d = mes === 12 ? (any + 1) + "-01-01" : any + "-" + ("0" + (mes + 1)).slice(-2) + "-01";
+  }
+  return cont;
+}
+
+function icsAgenda(r, visibles) {
+  var esc = function (s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); };
+  var ara = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  var linies = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Quadern de notes//Agenda de reptes//CA", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + esc(L("Reptes i correccions"))];
+  esdevenimentsAgenda(r, visibles).forEach(function (e) {
+    var uid = (e.a ? e.a.id + "-" + e.b.bloc : "curs-" + e.semestre) + "-" + e.tipus;
+    linies.push("BEGIN:VEVENT", "UID:" + uid.replace(/[^A-Za-z0-9.-]/g, "_") + "@quadern-de-notes", "DTSTAMP:" + ara,
+      "DTSTART;VALUE=DATE:" + e.data.replace(/-/g, ""), "DTEND;VALUE=DATE:" + sumaDies(e.data, 1).replace(/-/g, ""),
+      "SUMMARY:" + esc(textEsdeveniment(e)), "DESCRIPTION:" + esc(e.b ? L("Activitats: ") + e.b.activitats.join(", ") : ""), "TRANSP:TRANSPARENT", "END:VEVENT");
+  });
+  linies.push("END:VCALENDAR");
+  return linies.join("\r\n") + "\r\n";
 }
 
 function puntsCsv(c, an) {

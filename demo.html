@@ -245,6 +245,50 @@ button.dia:hover{border-color:var(--ink)}
 @media print{.ajuda-cos{display:block}.ajuda section{break-inside:avoid}}
 .full a{color:var(--ink)}
 @media (max-width:700px){.graella{grid-template-columns:1fr}.cap .cerca{margin-left:0;width:100%}.cap .cerca input{width:100%}.accio{flex-direction:column;align-items:flex-start}}
+
+.barra-fila{display:flex;align-items:center;gap:8px;min-width:200px}
+.barra-fila span{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.barra-h{flex:1;height:12px;background:var(--regla);border-radius:0 4px 4px 0;overflow:hidden}
+.barra-h i{display:block;height:100%;border-radius:0 4px 4px 0}
+table.reptes-graf td{vertical-align:middle}
+table.punts-ic td.graf{width:316px;padding-top:2px;padding-bottom:2px}
+svg.tira{display:block;max-width:100%;height:auto}
+table.punts-ic tr.destaca td{background:var(--np-fons)}
+table.punts-ic tr.total td{border-top:2px solid var(--regla-forta);font-weight:600}
+table.t.calor{width:auto}
+table.calor th.n{text-align:center;max-width:150px}
+table.calor td.n{min-width:96px;text-align:center;font-variant-numeric:tabular-nums;border:2px solid #fff}
+table.calor td.destaca{outline:3px solid #E59A00;outline-offset:-4px;font-weight:700}
+.filtre-assig{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 4px}
+.filtre-assig label{display:flex;align-items:center;gap:5px;font-weight:400;cursor:pointer}
+.ag-graella{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:6px 0 12px}
+.ag-targeta{border:1px solid var(--regla);border-left:4px solid var(--regla-forta);border-radius:6px;padding:10px 12px;background:var(--paper)}
+.ag-targeta p{margin:4px 0}
+.ag-targeta.vencuda{border-left-color:var(--suspes);background:var(--suspes-fons)}
+.ag-targeta.correccio{border-left-color:var(--np)}
+.ag-targeta.oberta{border-left-color:var(--ink)}
+.ag-targeta.pendent{border-left-color:var(--cian)}
+.ag-cap{display:flex;gap:8px;align-items:baseline}
+.ag-cap b{font-size:16px;color:var(--ink)}
+.ag-mesos{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:14px;margin-top:10px}
+table.ag-mes{border-collapse:collapse;width:100%;table-layout:fixed}
+table.ag-mes caption{text-align:left;font-weight:600;color:var(--ink);padding:0 0 4px}
+table.ag-mes th{font-size:11px;font-weight:500;color:var(--gris);padding:2px}
+table.ag-mes td{border:1px solid var(--regla);height:54px;vertical-align:top;padding:2px;font-size:11px}
+table.ag-mes td.buit{background:var(--pagina);border-color:transparent}
+table.ag-mes td.passat{background:#F7F8FB}
+table.ag-mes td.passat .num{color:var(--gris)}
+table.ag-mes td.avui{outline:2px solid var(--ink);outline-offset:-2px}
+table.ag-mes .num{display:block;font-weight:600;font-size:11px}
+.ag-ev{display:block;border-radius:3px;padding:0 3px;margin-top:2px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.llegenda .ag-ev{display:inline-block;width:12px;height:10px;padding:0;margin:0 5px 0 0;vertical-align:-1px}
+.ag-ev.obertura{background:var(--cian-suau);color:var(--text);border:1px solid var(--cian)}
+.ag-ev.lliurament{background:var(--ink);color:#fff}
+.ag-ev.correccio{background:var(--np-fons);color:var(--np);border:1px solid var(--np)}
+.ag-ev.tancament{background:var(--text);color:#fff}
+.ag-llista{margin-top:20px}
+.ag-llista tr.passada td{color:var(--gris)}
+@media print{.ag-mesos{grid-template-columns:1fr 1fr}.ag-targeta,table.ag-mes{break-inside:avoid}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -455,7 +499,7 @@ G.HtmlService = { createHtmlOutput: function (h) { var o = { html: h, setTitle: 
  */
 
 // ---------- CONFIGURACIÓ ----------
-const VERSIO = '2026-12-14.14';
+const VERSIO = '2026-12-19.1';
 const VERSIO_CODI = VERSIO;
 // Coordinació fixa: aquests correus sempre entren com a coordinació, encara que no siguin a la
 // pestanya "Professorat". El compte propietari del projecte (el que el desplega) també ho és sempre.
@@ -693,14 +737,21 @@ function apiTancaSessions(token) {
 
 // ================== PERMISOS ==================
 /** Aules que una persona veu i edita d'una assignatura. Una assignatura arxivada no l'edita ningú. */
+// Permís especial (en lloc d'una aula): la persona només porta les pràctiques. Pot obrir el QR d'assistència
+// i veure els torns, però no entra a cap aula ni veu cap nota.
+const PERM_PRA = 'Pràctiques';
+function esPermPra_(x) { return /^practi(qu|c)[ea]s$/.test(normalitza_(sensAccents_(x))); }
 function acces_(u, a, permisos) {
-  if (u.rol === 'coordinacio') return { veu: a.aules, edita: a.arxivada ? [] : a.aules };
+  if (u.rol === 'coordinacio') return { veu: a.aules, edita: a.arxivada ? [] : a.aules, pra: a.practiques, nomesPra: false };
   const meves = [];
+  let marca = false;
   permisos.filter(p => p.email === u.email && p.assig === a.id).forEach(p => p.aules.forEach(x => {
+    if (esPermPra_(x)) marca = true;
     const nom = a.aules.find(n => normalitza_(n) === normalitza_(x));
     if (nom && meves.indexOf(nom) === -1) meves.push(nom);
   }));
-  return { veu: a.veureAltres && meves.length ? a.aules : meves, edita: a.arxivada ? [] : meves };
+  return { veu: a.veureAltres && meves.length ? a.aules : meves, edita: a.arxivada ? [] : meves,
+    pra: a.practiques && (meves.length > 0 || marca), nomesPra: a.practiques && marca && !meves.length };
 }
 /** Resol assignatura + aula i comprova el permís ('veu' o 'edita'). */
 function context_(token, idAssig, nomAula, cal) {
@@ -860,7 +911,7 @@ function dadesAula_(ctx) {
 // ================== API: SESSIÓ I INICI ==================
 function vistaAssig_(a, acc, u) {
   return { id: a.id, codi: a.codi, codiUOC: a.codiUOC, codiUOCes: a.codiUOCes, nom: a.nom, grau: a.grau, semestre: a.semestre, practiques: a.practiques, arxivada: a.arxivada,
-    aules: acc.veu, aulesEdita: acc.edita, veureAltres: a.veureAltres,
+    aules: acc.veu, aulesEdita: acc.edita, veureAltres: a.veureAltres, nomesPra: !!acc.nomesPra,
     activitats: a.activitats, totesAules: u.rol === 'coordinacio' ? a.aules : undefined, url: u.rol === 'coordinacio' ? a.url : undefined };
 }
 function apiSessio(token) {
@@ -870,24 +921,33 @@ function apiSessio(token) {
   const llistat = [];
   assignatures_().forEach(a => {
     const acc = acces_(u, a, perm);
-    if (!acc.veu.length) return;
+    if (!acc.veu.length && !(acc.nomesPra && !a.arxivada)) return;
     const v = vistaAssig_(a, acc, u);
-    if (!a.arxivada) { try { v.resum = resumAssig_(a, acc.veu); } catch (e) { v.error = e.message; } }
+    if (!a.arxivada && !acc.nomesPra) { try { v.resum = resumAssig_(a, acc.veu); } catch (e) { v.error = e.message; } }
     llistat.push(v);
   });
   return { ok: true, usuari: u, assignatures: llistat, graus: GRAUS, versio: VERSIO, titol: mestre_().getName() };
 }
 function apiAula(token, idAssig, nomAula) {
-  const ctx = context_(token, idAssig, nomAula, 'veu');
+  const ctx = context_(token, idAssig); // identifica i comprova l'accés sense obrir encara el full de l'assignatura
   sincronitzaTornsSiCal_(ctx.a); // posa al dia les columnes del torn de pràctiques si hi ha inscripcions o avisos nous
-  return dadesAula_(ctx);
+  const nom = ctx.acc.veu.find(n => normalitza_(n) === normalitza_(nomAula));
+  if (!nom) return dadesAula_(context_(token, idAssig, nomAula, 'veu')); // dona l'error d'accés de sempre
+  const potEditar = ctx.acc.edita.indexOf(nom) !== -1, clau = 'au|' + ctx.a.id + '|' + nom + '|' + (potEditar ? 1 : 0) + '|' + ctx.u.rol;
+  const mc = marquesCau_(ctx.a.id), desat = mc.net ? deCauGran_(clau, mc.marca) : null;
+  if (desat) { desat.dates = datesActivitats_(ctx.a); desat.avui = avuiISO_(); return desat; }
+  ctx.ss = obreFull_(ctx.a); ctx.full = ctx.ss.getSheetByName(nom);
+  if (!ctx.full) throw new Error(M_('El full de l\'assignatura no té la pestanya "') + nom + '".');
+  ctx.potEditar = potEditar;
+  const r = dadesAula_(ctx);
+  if (mc.net) aCauGran_(clau, r, mc.marca);
+  return r;
 }
 
 // ================== ÍNDEX D'ALUMNAT (cerca, resums, matrícules) ==================
 function indexAssig_(a) {
-  const cache = CacheService.getScriptCache();
-  const desat = cache.get('ix_' + a.id);
-  if (desat) { try { return JSON.parse(desat); } catch (e) { /* es torna a llegir */ } }
+  const mc = marquesCau_(a.id), desat = mc.net ? deCauGran_('ix|' + a.id, mc.marca) : null;
+  if (desat) return desat;
   const ss = obreFull_(a);
   const ix = [];
   a.aules.forEach(nomAula => {
@@ -903,13 +963,51 @@ function indexAssig_(a) {
         rep: esSi_(v(r, COL.REPETIDOR)) ? 1 : 0, ac: parseNumero_(v(r, COL.NOTA_AC)), pot: normalitza_(v(r, COL.POT_PAF)) === 'si' ? 1 : 0,
         fin: norm_(v(r, COL.NOTA_FINAL)), paf: norm_(v(r, COL.NOTA_PAF)), chk: normalitza_(v(r, COL.CHECK_AC)) === 'revisa' ? 1 : 0,
         np: Number(v(r, COL.NP)) || 0, g: actIdx.filter(x => d.vals[r][x] !== '').length,
+        ga: a.activitats.map(x => { const j = col_(d.colIdx, x.codi); const w = j === undefined ? '' : d.vals[r][j];
+          return w === '' || w == null ? '-' : parseNumero_(w) !== null ? 'x' : normalitza_(w) === 'np' ? 'p' : 'o'; }).join(''),
         mp: esSi_(v(r, COL.MH_PROPOSTA)) ? 1 : 0, mh: esSi_(v(r, COL.MH)) ? 1 : 0, cv: normalitza_(v(r, COL.CONVALIDA)) === 'si' ? 1 : 0 });
     }
   });
-  try { const j = JSON.stringify(ix); if (j.length < 95000) cache.put('ix_' + a.id, j, 300); } catch (e) { /* sense memòria cau */ }
+  if (mc.net) aCauGran_('ix|' + a.id, ix, mc.marca);
   return ix;
 }
-function invalidaIndex_(a) { try { CacheService.getScriptCache().remove('ix_' + a.id); CacheService.getScriptCache().remove('al_' + a.id); } catch (e) { /* res */ } }
+function invalidaIndex_(a) { canviAssig_(a.id); try { CacheService.getScriptCache().remove('al_' + a.id); } catch (e) { /* res */ } }
+
+// ================== MEMÒRIA CAU DE LECTURA ==================
+// Les consultes (obrir una aula, l'inici, la cerca, les estadístiques) surten d'una còpia en memòria i no obren el full.
+// Qualsevol escriptura canvia la marca de l'assignatura (o la general) i, durant uns segons, marca les dades com a "en moviment":
+// mentre ho estan, es llegeix sempre el full i no es desa cap còpia. Així una consulta que es creua amb una escriptura
+// no pot deixar dades velles a la memòria. Les notes calculades per fórmules es tornen a llegir després de cada canvi.
+const CAU_SEGONS = 21600, CAU_TROS = 90000, CAU_MOVIMENT_SEGONS = 25;
+function canviAssig_(id) { try { const c = CacheService.getScriptCache(); c.put('am|' + id, Utilities.getUuid(), CAU_SEGONS); c.put('ad|' + id, '1', CAU_MOVIMENT_SEGONS); } catch (e) { /* res */ } }
+function canviGlobal_() { try { const c = CacheService.getScriptCache(); c.put('gm', Utilities.getUuid(), CAU_SEGONS); c.put('gd', '1', CAU_MOVIMENT_SEGONS); } catch (e) { /* res */ } }
+function marquesCau_(id) {
+  try { const c = CacheService.getScriptCache(); return { marca: VERSIO + '|' + (c.get('gm') || '0') + '|' + (c.get('am|' + id) || '0'), net: !c.get('gd') && !c.get('ad|' + id) }; }
+  catch (e) { return { marca: '', net: false }; }
+}
+function sumaCau_(t) { let h = 0; for (let i = 0; i < t.length; i += 7) h = (h * 31 + t.charCodeAt(i)) | 0; return h; }
+function deCauGran_(clau, marca) {
+  try { const c = CacheService.getScriptCache(), cap = String(c.get(clau) || '').split('\u0001'), n = Number(cap[0] || 0); if (!n || cap[1] !== marca) return null; let t = '';
+    for (let i = 0; i < n; i++) { const tros = c.get(clau + '|' + i); if (tros == null) return null; t += tros; }
+    if (String(t.length) !== cap[2] || String(sumaCau_(t)) !== cap[3]) return null; return JSON.parse(t); } catch (e) { return null; }
+}
+function aCauGran_(clau, obj, marca) {
+  try { const c = CacheService.getScriptCache(), t = JSON.stringify(obj), n = Math.ceil(t.length / CAU_TROS) || 1; if (n > 10) return;
+    for (let i = 0; i < n; i++) c.put(clau + '|' + i, t.substring(i * CAU_TROS, (i + 1) * CAU_TROS), CAU_SEGONS); c.put(clau, [n, marca, t.length, sumaCau_(t)].join('\u0001'), CAU_SEGONS); } catch (e) { /* sense memòria cau també funciona */ }
+}
+/** El pany d'escriptura, que a més avisa la memòria cau: en agafar-lo i, un cop escrit tot, en deixar-lo. Amb idAssig només afecta aquella assignatura. */
+function pany_(idAssig) {
+  const l = LockService.getScriptLock(), avisa = () => { if (idAssig) canviAssig_(idAssig); else canviGlobal_(); };
+  return { tryLock: ms => { const ok = l.tryLock(ms); if (ok) avisa(); return ok; }, waitLock: ms => { l.waitLock(ms); avisa(); }, hasLock: () => l.hasLock(),
+    releaseLock: () => { try { SpreadsheetApp.flush(); } catch (e) { /* res */ } avisa(); l.releaseLock(); } };
+}
+/** Descarta totes les còpies en memòria: cal si algú ha editat un full a mà. */
+function apiRefrescaDades(token) {
+  const u = usuari_(token);
+  if (u.rol !== 'coordinacio') throw new Error(M_('Aquesta acció és només per a coordinació.'));
+  canviGlobal_(); try { CacheService.getScriptCache().remove('gd'); } catch (e) { /* res */ }
+  return { ok: true };
+}
 function quotaMH_(n) { return n === 0 ? 0 : (n < 20 ? 1 : Math.floor(n * QUOTA_MH)); }
 
 function resumAssig_(a, aulesVisibles) {
@@ -954,7 +1052,7 @@ function apiDesa(token, idAssig, nomAula, canvis, origen) {
   if (!Array.isArray(canvis)) throw new Error(M_('Format de canvis no vàlid.'));
   if (canvis.length > 6000) throw new Error(M_('Massa canvis d\'un sol cop.'));
   if (canvis.length) {
-    const lock = LockService.getScriptLock();
+    const lock = pany_(ctx.a.id);
     if (!lock.tryLock(20000)) throw new Error(M_('Una altra persona està desant ara mateix. Torna-ho a provar en uns segons.'));
     try { desaCanvis_(ctx, canvis, origen === 'import' ? 'Importació CSV' : (origen === 'mh' ? 'Matrícules d\'honor' : 'Manual'), resultat); }
     finally { lock.releaseLock(); }
@@ -1147,7 +1245,7 @@ function apiAfegeixAlumnat(token, idAssig, nomAula, text) {
   const ctx = context_(token, idAssig, nomAula, 'edita');
   exigeixCoord_(ctx.u);
   const full = ctx.full;
-  const lock = LockService.getScriptLock();
+  const lock = pany_(ctx.a.id);
   if (!lock.tryLock(20000)) throw new Error(M_('Una altra persona està desant ara mateix. Torna-ho a provar en uns segons.'));
   let afegits = 0, filesNoves = 0;
   try {
@@ -1234,13 +1332,14 @@ function apiInforme(token, idAssig) {
   const global = { nom: 'Global', n: suma('n'), repetidors: suma('repetidors'), convalidats: suma('convalidats'), assistSi: suma('assistSi'), assistNo: suma('assistNo'),
     noPotPAF: suma('noPotPAF'), ambNP: suma('ambNP'), suspesAC: suma('suspesAC'), suspesSenseNP: suma('suspesSenseNP'), senseLliurar: suma('senseLliurar'), presentatsPAF: suma('presentatsPAF'), aprovats: suma('aprovats'), mh: suma('mh'), revisa: suma('revisa'),
     corregides: ctx.a.activitats.map((x, i) => perAula.reduce((s, d) => s + d.corregides[i], 0)) };
-  const fila = (d, ac, paf, fin, lli) => Object.assign({}, d, { notesAC: undefined, notesPAF: undefined, notesFinal: undefined, lliuraments: undefined,
+  const fila = (d, ac, paf, fin, lli) => Object.assign({}, d, { notesAC: undefined, notesPAF: undefined, notesFinal: undefined, lliuraments: undefined, act: undefined,
     mitjaLliurament: mitjana_(lli), minPAF: paf.length ? Math.min.apply(null, paf) : null, maxPAF: paf.length ? Math.max.apply(null, paf) : null,
     mitjaAC: mitjana_(ac), desvAC: desviacio_(ac), minAC: ac.length ? Math.min.apply(null, ac) : null, maxAC: ac.length ? Math.max.apply(null, ac) : null,
     mitjaPAF: mitjana_(paf), desvPAF: desviacio_(paf), mitjaFinal: mitjana_(fin), histFinal: histograma_(fin) });
   return { titol: nomAmbCodi_(ctx.a) + ' (' + ctx.a.semestre + ')', practiques: ctx.a.practiques, activitats: ctx.a.activitats.map(x => x.codi),
     generat: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm'),
-    aules: perAula.map(d => fila(d, d.notesAC, d.notesPAF, d.notesFinal, d.lliuraments)), global: fila(global, junta('notesAC'), junta('notesPAF'), junta('notesFinal'), junta('lliuraments')) };
+    aules: perAula.map(d => fila(d, d.notesAC, d.notesPAF, d.notesFinal, d.lliuraments)), global: fila(global, junta('notesAC'), junta('notesPAF'), junta('notesFinal'), junta('lliuraments')),
+    analisi: analisiInforme_(ctx, perAula) };
 }
 function estadistiquesAula_(a, cfg) {
   const files = a.vals.slice(a.primera, a.primera + a.n);
@@ -1259,6 +1358,7 @@ function estadistiquesAula_(a, cfg) {
     ambNP: compta(c(COL.NP), v => Number(v) > 0), suspesAC: notesAC.filter(n => n < NOTA_AC_MINIMA).length, presentatsPAF: notesPAF.length,
     aprovats: notesFinal.filter(n => n >= 5).length, mh: compta(c(COL.MH), esSi_), revisa: compta(c(COL.CHECK_AC), v => normalitza_(v) === 'revisa'),
     corregides: cfg.activitats.map(x => compta(c(x.codi), v => v !== '')),
+    act: cfg.activitats.map(x => estadistiquesActivitat_(files, c(x.codi), x.punts, lliurades)),
     notesAC: notesAC, notesPAF: notesPAF, notesFinal: notesFinal };
 }
 
@@ -1361,7 +1461,7 @@ function apiDesaCalendari(token, semestre, d) {
   if (n > 370) throw new Error(M_('El calendari no pot durar més d\'un any.'));
   if (c.dies.length !== n || !/^[LNFP]+$/.test(c.dies)) throw new Error(M_('El calendari no és vàlid. Recarrega la pàgina i torna-ho a provar.'));
   if (c.tancament && !esISO_(c.tancament)) throw new Error(M_('La data de tancament del curs no és vàlida.'));
-  const lock = LockService.getScriptLock();
+  const lock = pany_();
   if (!lock.tryLock(20000)) throw new Error(M_('Una altra persona està desant ara mateix. Torna-ho a provar en uns segons.'));
   try {
     const full = taula_(T_CAL);
@@ -1387,7 +1487,7 @@ function apiDesaPlanificacio(token, idAssig, blocsNous) {
     if (f[4] && f[5] && f[5] < f[4]) throw new Error(M_('Al bloc ') + b.bloc + M_(', la correcció és anterior al tancament.'));
     return f;
   });
-  const lock = LockService.getScriptLock();
+  const lock = pany_();
   if (!lock.tryLock(20000)) throw new Error(M_('Una altra persona està desant ara mateix. Torna-ho a provar en uns segons.'));
   try {
     const full = taula_(T_PLAN);
@@ -1399,6 +1499,123 @@ function apiDesaPlanificacio(token, idAssig, blocsNous) {
     SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   return apiPlanificacio(token, idAssig);
+}
+
+// ================== ESTADÍSTIQUES COMPARATIVES (INFORME) ==================
+// Per a cada repte: lliurament i nota mitjana (en % dels seus punts). Per a cada aula i cada docent: diferència de
+// mitjana amb la resta d'aules, amb l'interval de confiança del 95 % (Welch) i la mida de l'efecte (d de Cohen).
+// Una diferència es destaca només si l'interval no inclou el 0 i |d| ≥ 0,5. És orientatiu: no és cap prova formal.
+const MIN_COMPARA = 5, EFECTE_DESTACAT = 0.5;
+/** Estat d'un repte a una aula. Lliurament: entre l'alumnat actiu (amb algun repte lliurat), notes / (notes + NP); les cel·les buides (per corregir) no compten. */
+function estadistiquesActivitat_(files, idx, punts, lliurades) {
+  const r = { vals: [], lliurats: 0, np: 0, pendents: 0 };
+  if (idx === undefined) return r;
+  files.forEach((x, i) => {
+    const w = x[idx], n = parseNumero_(w);
+    if (n !== null && punts > 0) r.vals.push(100 * n / punts);
+    if (!lliurades[i]) return;
+    if (n !== null) r.lliurats++; else if (normalitza_(w) === 'np') r.np++; else if (w === '' || w == null) r.pendents++;
+  });
+  return r;
+}
+function arrod_(v, d) { if (v === null || v === undefined || !isFinite(v)) return null; const k = Math.pow(10, d === undefined ? 2 : d); return Math.round(v * k) / k; }
+function variancia_(v) { const m = mitjana_(v); return v.length < 2 ? null : v.reduce((s, x) => s + (x - m) * (x - m), 0) / (v.length - 1); }
+/** Quantil 0,975 de la t de Student (desenvolupament de Cornish-Fisher; error < 0,01 a partir de 4 graus de llibertat). */
+function quantilT975_(gl) {
+  const z = 1.959963985;
+  if (!(gl > 0) || gl > 1e6) return z;
+  const z3 = z * z * z, z5 = z3 * z * z, z7 = z5 * z * z;
+  return z + (z3 + z) / (4 * gl) + (5 * z5 + 16 * z3 + 3 * z) / (96 * gl * gl) + (3 * z7 + 19 * z5 + 17 * z3 - 15 * z) / (384 * gl * gl * gl);
+}
+function icMitjana_(v) {
+  if (v.length < 2) return null;
+  const m = mitjana_(v), e = quantilT975_(v.length - 1) * Math.sqrt(variancia_(v) / v.length);
+  return [arrod_(m - e), arrod_(m + e)];
+}
+/** Compara un grup amb la resta: diferència de mitjanes, IC 95 % de Welch i d de Cohen. Null si algun grup té menys de MIN_COMPARA notes. */
+function comparaGrups_(x, y) {
+  if (x.length < MIN_COMPARA || y.length < MIN_COMPARA) return null;
+  const mx = mitjana_(x), my = mitjana_(y), vx = variancia_(x), vy = variancia_(y), nx = x.length, ny = y.length;
+  const dif = mx - my, se2 = vx / nx + vy / ny, sp = Math.sqrt(((nx - 1) * vx + (ny - 1) * vy) / (nx + ny - 2));
+  if (!(se2 > 0)) return { dif: arrod_(dif), lo: arrod_(dif), hi: arrod_(dif), d: null, destaca: false };
+  const gl = se2 * se2 / (Math.pow(vx / nx, 2) / (nx - 1) + Math.pow(vy / ny, 2) / (ny - 1));
+  const e = quantilT975_(gl) * Math.sqrt(se2), d = sp > 0 ? dif / sp : null, lo = dif - e, hi = dif + e;
+  return { dif: arrod_(dif), lo: arrod_(lo), hi: arrod_(hi), d: arrod_(d), destaca: (lo > 0 || hi < 0) && d !== null && Math.abs(d) >= EFECTE_DESTACAT };
+}
+function analisiInforme_(ctx, perAula) {
+  const a = ctx.a, uneix = ll => [].concat.apply([], ll);
+  const resta = (i, f) => uneix(perAula.filter((_, j) => j !== i).map(f));
+  const taxa = (l, np) => l + np ? arrod_(100 * l / (l + np), 1) : null;
+  const reptes = a.activitats.map((x, k) => {
+    const resum = (vals, l, np, p) => ({ n: vals.length, mitjana: arrod_(mitjana_(vals), 1), desv: arrod_(desviacio_(vals), 1), lliurats: l, np: np, pendents: p, lliurament: taxa(l, np) });
+    const suma = key => perAula.reduce((s, d) => s + d.act[k][key], 0);
+    return { codi: x.codi, punts: x.punts, global: resum(uneix(perAula.map(d => d.act[k].vals)), suma('lliurats'), suma('np'), suma('pendents')),
+      aules: perAula.map((d, i) => Object.assign(resum(d.act[k].vals, d.act[k].lliurats, d.act[k].np, d.act[k].pendents), { compara: perAula.length > 1 ? comparaGrups_(d.act[k].vals, resta(i, e => e.act[k].vals)) : null })) };
+  });
+  const amb = reptes.filter(r => r.global.n >= MIN_COMPARA);
+  const minim = (ll, f) => ll.reduce((m, r) => (f(r) !== null && (m === null || f(r) < f(m)) ? r : m), null);
+  const dificil = minim(amb, r => r.global.mitjana), pocLliurat = minim(reptes.filter(r => r.global.lliurats + r.global.np >= MIN_COMPARA), r => r.global.lliurament);
+  const mesures = [['Nota AC', 'notesAC', 100], ['Nota PAF', 'notesPAF', 10], ['Nota final', 'notesFinal', 10]].map(m => {
+    const tot = uneix(perAula.map(d => d[m[1]]));
+    return { nom: m[0], escala: m[2], global: { n: tot.length, mitjana: arrod_(mitjana_(tot)), ic: icMitjana_(tot) },
+      aules: perAula.map((d, i) => ({ nom: d.nom, n: d[m[1]].length, mitjana: arrod_(mitjana_(d[m[1]])), ic: icMitjana_(d[m[1]]),
+        compara: perAula.length > 1 ? comparaGrups_(d[m[1]], resta(i, e => e[m[1]])) : null })) };
+  });
+  // La Nota AC suma els reptes corregits: si unes aules van més avançades que d'altres en la correcció, encara no és comparable.
+  const avanc = (d, k) => { const s = d.act[k], t = s.lliurats + s.np + s.pendents; return t ? 1 - s.pendents / t : 1; };
+  const desiguals = perAula.length > 1 ? a.activitats.filter((x, k) => { const v = perAula.map(d => avanc(d, k)); return Math.max.apply(null, v) - Math.min.apply(null, v) > 0.1; }).map(x => x.codi) : [];
+  if (desiguals.length) { mesures[0].correccioDesigual = desiguals; mesures[0].aules.forEach(x => { if (x.compara) x.compara.destaca = false; }); }
+  let docents = null, professorat = null;
+  if (ctx.u.rol === 'coordinacio') {
+    const noms = {}; persones_().forEach(p => { noms[p.email] = p.nom || p.email; });
+    const grups = {};
+    permisos_().filter(p => p.assig === a.id).forEach(p => p.aules.forEach(x => {
+      const nom = perAula.map(d => d.nom).find(n => normalitza_(n) === normalitza_(x));
+      if (!nom) return;
+      grups[p.email] = grups[p.email] || [];
+      if (grups[p.email].indexOf(nom) === -1) grups[p.email].push(nom);
+    }));
+    docents = perAula.map(d => Object.keys(grups).filter(e => grups[e].indexOf(d.nom) !== -1).map(e => noms[e] || e));
+    professorat = Object.keys(grups).sort((p, q) => String(noms[p]).localeCompare(String(noms[q]), 'ca')).map(e => {
+      const dins = perAula.filter(d => grups[e].indexOf(d.nom) !== -1), fora = perAula.filter(d => grups[e].indexOf(d.nom) === -1);
+      return { nom: noms[e] || e, aules: grups[e], mesures: mesures.map(m => {
+        const k = m.nom === 'Nota AC' ? 'notesAC' : m.nom === 'Nota PAF' ? 'notesPAF' : 'notesFinal', v = uneix(dins.map(d => d[k]));
+        return { nom: m.nom, n: v.length, mitjana: arrod_(mitjana_(v)), compara: fora.length ? comparaGrups_(v, uneix(fora.map(d => d[k]))) : null };
+      }) };
+    });
+  }
+  return { minim: MIN_COMPARA, efecte: EFECTE_DESTACAT, reptes: reptes, dificil: dificil ? dificil.codi : null, pocLliurat: pocLliurat ? pocLliurat.codi : null,
+    mesures: mesures, docents: docents, professorat: professorat };
+}
+
+// ================== AGENDA: DATES DE LLIURAMENT I DE CORRECCIÓ ==================
+/**
+ * Dates de tots els blocs de reptes de les assignatures actives que la persona veu, amb l'avanç de
+ * la correcció de cada bloc a les seves aules (cel·les amb nota o NP). No escriu res.
+ */
+function apiAgenda(token) {
+  const u = usuari_(token), perm = permisos_(), cals = {}, assig = [];
+  assignatures_().filter(a => !a.arxivada).forEach(a => {
+    const acc = acces_(u, a, perm);
+    if (!acc.veu.length || acc.nomesPra) return;
+    if (!(a.semestre in cals)) { const c = calendari_(a.semestre); cals[a.semestre] = c ? { inici: c.inici, fi: c.fi, tancament: c.tancament } : null; }
+    const v = { id: a.id, codi: a.codi, nom: a.nom, codiUOC: a.codiUOC, semestre: a.semestre, aules: acc.veu, meves: acc.edita, blocs: [] };
+    let ix = null;
+    try { ix = indexAssig_(a).filter(x => acc.veu.indexOf(x.a) !== -1); } catch (e) { v.error = e.message; }
+    const pos = {}; a.activitats.forEach((x, i) => { pos[x.codi] = i; });
+    v.blocs = blocs_(a).map(b => {
+      const r = { bloc: b.bloc, activitats: b.activitats, inici: b.inici, fi: b.fi, correccio: b.correccio };
+      if (ix) {
+        const idx = b.activitats.map(c => pos[c]);
+        const compta = ll => ({ total: ll.length * idx.length, posades: ll.reduce((s, x) => s + idx.filter(i => x.ga && x.ga.charAt(i) !== '-').length, 0) });
+        r.progres = compta(ix);
+        r.perAula = acc.veu.map(nom => Object.assign({ aula: nom }, compta(ix.filter(x => x.a === nom))));
+      }
+      return r;
+    });
+    assig.push(v);
+  });
+  return { avui: avuiISO_(), assignatures: assig, calendaris: cals, diesCorreccio: DIES_CORRECCIO };
 }
 
 // ================== API: MATRÍCULES D'HONOR (COORDINACIÓ) ==================
@@ -1478,6 +1695,7 @@ function validaConfig_(d, existent) {
   cfg.aules = (Array.isArray(d.aules) ? d.aules : llista_(d.aules)).map(net).filter(Boolean);
   cfg.aules.forEach(x => {
     if (x.length > 30 || /[\[\]:*?\/\\,;=+]/.test(x)) throw new Error(M_('Nom d\'aula no vàlid: "') + x + '".');
+    if (esPermPra_(x)) throw new Error(M_('Nom d\'aula no vàlid: "') + x + '".');
     if (aules[normalitza_(x)]) throw new Error(M_('L\'aula ') + x + M_(' està repetida.'));
     aules[normalitza_(x)] = true;
   });
@@ -1488,7 +1706,11 @@ function validaConfig_(d, existent) {
 /** Crea una assignatura (i el seu full de càlcul) o n'actualitza la configuració. */
 function apiDesaAssignatura(token, d) {
   const u = usuari_(token); exigeixCoord_(u);
-  const lock = LockService.getScriptLock();
+  return desaAssignatura_(u, d, 'Assignatura nova');
+}
+/** Part comuna de crear o editar una assignatura. origenNou: text de l'origen al registre de canvis quan es crea. */
+function desaAssignatura_(u, d, origenNou) {
+  const lock = pany_();
   if (!lock.tryLock(30000)) throw new Error(M_('Una altra persona està desant ara mateix. Torna-ho a provar en uns segons.'));
   try {
     const totes = assignatures_();
@@ -1521,7 +1743,7 @@ function apiDesaAssignatura(token, d) {
       taula.getRange(existent.fila, 14, 1, 2).setNumberFormat('@').setValues([[cfg.codiUOC, cfg.codiUOCes]]);
       invalidaIndex_(existent);
     }
-    registraCanvis_([[new Date(), u.email, cfg.id, '', '', '', 'Configuració', existent ? textActivitats_(existent.activitats) : '', textActivitats_(cfg.activitats), existent ? 'Configuració' : 'Assignatura nova']]);
+    registraCanvis_([[new Date(), u.email, cfg.id, '', '', '', 'Configuració', existent ? textActivitats_(existent.activitats) : '', textActivitats_(cfg.activitats), existent ? 'Configuració' : origenNou]]);
     SpreadsheetApp.flush();
     return { ok: true, id: cfg.id, avisos: avisos };
   } finally { lock.releaseLock(); }
@@ -1595,6 +1817,25 @@ function aplicaEstructura_(ss, vell, nou) {
   return avisos;
 }
 
+/**
+ * Crea l'assignatura del semestre nou amb la mateixa estructura que una altra (activa o arxivada):
+ * nom, codis, grau, pràctiques, activitats i punts, aules i visibilitat. No en copia res de l'estat
+ * del semestre (alumnat, notes, assistència, torns, dates, professorat ni permisos).
+ * La creació és la mateixa que la d'una assignatura feta a mà (desaAssignatura_).
+ */
+function apiCopiaEstructura(token, idAssig, semestreNou) {
+  const u = usuari_(token); exigeixCoord_(u);
+  const a = assignatures_().find(x => x.id === idAssig);
+  if (!a) throw new Error(M_('No trobo l\'assignatura.'));
+  const semestre = String(semestreNou == null ? '' : semestreNou).replace(/\s+/g, ' ').trim();
+  if (!/^\d{4}-[12]$/.test(semestre)) throw new Error(M_('El semestre ha de tenir el format 2026-2.'));
+  if (semestre === a.semestre) throw new Error(M_('El semestre nou ha de ser diferent del de l\'assignatura que copies.'));
+  const r = desaAssignatura_(u, { nom: a.nom, codi: a.codi, grau: a.grau, semestre: semestre, practiques: a.practiques, veureAltres: a.veureAltres,
+    codiUOC: a.codiUOC, codiUOCes: a.codiUOCes, aules: a.aules.slice(), activitats: a.activitats.map(x => ({ codi: x.codi, punts: x.punts })) },
+  'Còpia d\'estructura de ' + a.id);
+  return { ok: true, id: r.id, avisos: r.avisos, senseCalendari: !calendari_(semestre) };
+}
+
 function apiArxiva(token, idAssig, arxiva) {
   const u = usuari_(token); exigeixCoord_(u);
   const a = assignatures_().find(x => x.id === idAssig);
@@ -1610,7 +1851,7 @@ function apiProfessorat(token) {
   const u = usuari_(token); exigeixCoord_(u);
   const perm = permisos_();
   return { propietari: emailPropietari_(), jo: u.email,
-    assignatures: assignatures_().filter(a => !a.arxivada).map(a => ({ id: a.id, nom: a.nom, grau: a.grau, aules: a.aules })),
+    assignatures: assignatures_().filter(a => !a.arxivada).map(a => ({ id: a.id, nom: a.nom, grau: a.grau, aules: a.aules, practiques: a.practiques })),
     persones: persones_().map(p => ({ email: p.email, nom: p.nom, rol: p.rol, permisos: perm.filter(x => x.email === p.email).reduce((o, x) => { o[x.assig] = x.aules; return o; }, {}) })) };
 }
 function apiDesaProfessorat(token, persones) {
@@ -1631,13 +1872,14 @@ function apiDesaProfessorat(token, persones) {
       const a = assigs.find(x => x.id === id);
       if (!a) return;
       const aules = (p.permisos[id] || []).map(x => a.aules.find(n => normalitza_(n) === normalitza_(x))).filter(Boolean);
+      if (a.practiques && (p.permisos[id] || []).some(esPermPra_)) aules.push(PERM_PRA);
       if (aules.length) filesPerm.push([email, a.id, aules.join(', ')]);
     });
   });
   // Es conserven els permisos de les assignatures arxivades (no surten a la pantalla).
   const arxivades = assigs.filter(a => a.arxivada).map(a => a.id);
   permisos_().filter(x => arxivades.indexOf(x.assig) !== -1 && vistos[x.email]).forEach(x => filesPerm.push([x.email, x.assig, x.aules.join(', ')]));
-  const lock = LockService.getScriptLock();
+  const lock = pany_();
   if (!lock.tryLock(20000)) throw new Error(M_('Una altra persona està desant ara mateix. Torna-ho a provar en uns segons.'));
   try {
     [[T_PROF, filesP], [T_PERM, filesPerm]].forEach(x => {
@@ -1794,6 +2036,259 @@ function apiRepetidors(token, idAssig, aplica) {
 }
 function fmtNum_(n) { return String(n).replace('.', ','); }
 
+// ================== IMPORTACIÓ D'UN QUADERN ANTIC ==================
+// Porta a una assignatura del panell les dades d'un full de seguiment fet amb l'script antic: per a cada aula
+// (mateix nom de pestanya) aparella l'alumnat per ID Login (o ID SIS) i copia només les columnes d'entrada, mai
+// les fórmules (Nota AC, Check AC, Pot PAF?, Nota final, Activitats NP). També porta el registre d'assistència
+// amb QR, el resum de sessions i la llista de cursos anteriors. El full antic no es modifica.
+// Només escriu en una cel·la si és buida; si ja té un valor diferent, és un conflicte i no es toca
+// excepte si la coordinació ho confirma (sobrescriu = true).
+const ORIGEN_IMPORTACIO = 'Importació quadern antic';
+function idFullDeText_(t) {
+  const s = String(t == null ? '' : t).trim();
+  const m = s.match(/\/d\/([A-Za-z0-9_-]{20,})/);
+  if (m) return m[1];
+  return /^[A-Za-z0-9_-]{20,}$/.test(s) ? s : '';
+}
+function colPerPrefix_(colIdx, prefixos) {
+  for (const p of prefixos) { const k = Object.keys(colIdx).find(x => x.indexOf(p) === 0); if (k !== undefined) return colIdx[k]; }
+  return undefined;
+}
+function buitImp_(v) { return v === '' || v === null || v === undefined || v === false; }
+
+/** Valor del full antic -> valor que es pot escriure a la columna nova, o {ok:false} si no hi encaixa (no s'escriu res). */
+function valorImportat_(col, vv) {
+  if (!col || !col.editable) return { ok: false };
+  if (vv instanceof Date) return col.tipus === 'text' ? { ok: true, valor: Utilities.formatDate(vv, Session.getScriptTimeZone(), 'dd/MM/yyyy') } : { ok: false };
+  if (col.tipus === 'check') return (vv === true || String(vv).trim().toUpperCase() === 'TRUE') ? { ok: true, valor: true } : { ok: false };
+  const clau = x => sensAccents_(normalitza_(x));
+  // Al full antic, la proposta de MH podia ser una casella, "Si", "Sí", "X"...
+  if (col.mh && (vv === true || ['si', 'x', 'mh', 'true', '1'].indexOf(clau(vv)) !== -1)) vv = 'Si';
+  if (col.tipus === 'llista' && !col.mh) { const op = (col.opcions || []).find(o => clau(o) === clau(vv)); if (op) vv = op; }
+  if (col.tipus === 'text') {
+    const t = String(vv).trim();
+    if (t.length > 2000) return { ok: false };
+    // Un text que començaria una fórmula (=, +, -, @) es guarda amb un espai al davant perquè Google no l'interpreti.
+    return { ok: true, valor: /^[=+\-@]/.test(t) ? ' ' + t : t };
+  }
+  const v = valida_(col, vv);
+  return v.ok ? { ok: true, valor: v.valor } : { ok: false };
+}
+function igualValors_(x, y) {
+  const n = parseNumero_(x), m = parseNumero_(y);
+  if (n !== null && m !== null) return Math.abs(n - m) < 1e-9;
+  return normalitza_(norm_(x)) === normalitza_(norm_(y));
+}
+function asseguraFiles_(full, f1, n) { const falten = f1 + n - 1 - full.getMaxRows(); if (falten > 0) full.insertRowsAfter(full.getMaxRows(), falten); }
+
+function apiImportaAntic(token, idAssig, origen, aplica, sobrescriu, esperats) {
+  aplica = aplica === true; sobrescriu = sobrescriu === true;
+  const u = usuari_(token); exigeixCoord_(u);
+  const a = assignatures_().find(x => x.id === idAssig);
+  if (!a) throw new Error(M_('No trobo l\'assignatura.'));
+  if (a.arxivada) throw new Error(M_('Aquesta assignatura està arxivada.'));
+  const idVell = idFullDeText_(origen);
+  if (!idVell) throw new Error(M_('No reconec l\'enllaç o l\'ID del full antic.'));
+  if (idVell === mestre_().getId() || assignatures_().some(x => x.idFull === idVell)) throw new Error(M_('Aquest full és del panell nou, no un full antic.'));
+  let vell;
+  try { vell = SpreadsheetApp.openById(idVell); }
+  catch (e) { throw new Error(M_('No he pogut obrir el full antic. Comprova l\'enllaç i que el compte del panell hi tingui accés.')); }
+  const lock = pany_();
+  if (aplica && !lock.tryLock(30000)) throw new Error(M_('Una altra persona està desant ara mateix. Torna-ho a provar en uns segons.'));
+  try {
+    const ss = obreFull_(a);
+    const res = { titol: vell.getName(), titolCoincideix: false, aplicat: aplica, sobrescriu: sobrescriu, aules: [], conflictes: [], totalConflictes: 0, noValids: [], totalNoValids: 0, formules: 0,
+      columnesPerdudes: [], avisos: [], activitatsSobrants: [], escrits: 0, sobrescrites: 0,
+      assist: { noves: 0, jaHi: 0, ignorades: 0 }, resum: { noves: 0, jaHi: 0 }, anteriors: { noves: 0, jaHi: 0 } };
+    const tit = normalitza_(res.titol);
+    res.titolCoincideix = tit.indexOf(normalitza_(a.nom)) !== -1 || tit.indexOf(normalitza_(a.codi)) !== -1;
+    const aulesNorm = a.aules.map(normalitza_), plans = [];
+
+    // ---- FASE 1: es calcula tot, sense escriure res ----
+    a.aules.forEach(nomAula => {
+      const nou = ss.getSheetByName(nomAula);
+      if (!nou) return;
+      const antic = vell.getSheets().find(f => normalitza_(f.getName()) === normalitza_(nomAula));
+      const info = { aula: nomAula, trobada: !!antic, parelles: 0, nomesAntic: 0, nomesNou: 0, omplerts: 0, iguals: 0, conflictes: 0 };
+      res.aules.push(info);
+      if (!antic) { res.avisos.push(M_('El full antic no té la pestanya ') + nomAula + '.'); return; }
+      let dv;
+      try { dv = llegeixAula_(antic); } catch (e) { res.avisos.push(M_('Full antic: ') + e.message); info.trobada = false; return; }
+      const dn = llegeixAula_(nou);
+      const cols = columnes_(dn, a, u), colPerIdx = {};
+      cols.forEach(c => { colPerIdx[c.idx] = c; });
+      const formulesNou = dn.n ? nou.getRange(dn.primera + 1, 1, dn.n, dn.nCols).getFormulas() : [];
+
+      const defs = [];
+      const afegeix = (nom, iVell) => {
+        if (iVell === undefined) return;
+        const iNou = col_(dn.colIdx, nom);
+        if (iNou !== undefined) { defs.push({ nom: nom, iNou: iNou, iVell: iVell }); return; }
+        let n = 0;
+        for (let i = 0; i < dv.n; i++) if (!buitImp_(dv.vals[dv.primera + i][iVell])) n++;
+        if (n) res.columnesPerdudes.push({ aula: nomAula, columna: nom, notes: n });
+      };
+      afegeix(COL.REPETIDOR, col_(dv.colIdx, COL.REPETIDOR));
+      afegeix(COL.CONVALIDA, col_(dv.colIdx, COL.CONVALIDA));
+      afegeix(COL.NEE, col_(dv.colIdx, COL.NEE));
+      a.activitats.forEach(x => afegeix(x.codi, col_(dv.colIdx, x.codi)));
+      afegeix(COL.AC_FINAL, col_(dv.colIdx, COL.AC_FINAL));
+      afegeix(COL.ASSISTENCIA, col_(dv.colIdx, COL.ASSISTENCIA));
+      afegeix(COL.NOTA_PAF, col_(dv.colIdx, COL.NOTA_PAF));
+      afegeix(COL.NP_CONDUCTA, col_(dv.colIdx, COL.NP_CONDUCTA));
+      afegeix(COL.CONDUCTA, col_(dv.colIdx, COL.CONDUCTA));
+      // Al full antic, "MH" era la proposta del professorat: al panell és "MH proposta" (la confirmació és de coordinació).
+      afegeix(COL.MH_PROPOSTA, col_(dv.colIdx, COL.MH_PROPOSTA) !== undefined ? col_(dv.colIdx, COL.MH_PROPOSTA) : col_(dv.colIdx, COL.MH));
+      afegeix(COL.INCIDENCIES, colPerPrefix_(dv.colIdx, ['incidències', 'incidencies']));
+
+      // Activitats del full antic (entre NEE i AC FINAL) que no existeixen a la configuració nova
+      const iN = col_(dv.colIdx, COL.NEE), iF = col_(dv.colIdx, COL.AC_FINAL);
+      if (iN !== undefined && iF !== undefined) {
+        // "% NP" (format antic) i "Activitats NP" són columnes calculades, no activitats
+        const coneguts = a.activitats.map(x => normalitza_(x.codi)).concat([normalitza_('% NP'), normalitza_(COL.NP)]);
+        for (let c = iN + 1; c < iF; c++) {
+          const h = String(dv.vals[dv.filaCap][c] == null ? '' : dv.vals[dv.filaCap][c]).replace(/\s+/g, ' ').trim();
+          if (!h || coneguts.indexOf(normalitza_(h)) !== -1) continue;
+          let n = 0;
+          for (let i = 0; i < dv.n; i++) if (!buitImp_(dv.vals[dv.primera + i][c])) n++;
+          if (n) res.activitatsSobrants.push({ aula: nomAula, codi: h, notes: n });
+        }
+      }
+
+      const perLogin = new Map(), perSis = new Map();
+      for (let i = 0; i < dv.n; i++) {
+        const id = idsFila_(dv, dv.primera + i);
+        if (id.login) perLogin.set(id.login, dv.primera + i);
+        if (id.sis) perSis.set(id.sis, dv.primera + i);
+      }
+      const usades = new Set();
+      const plan = { nou: nou, dn: dn, defs: defs, formulesNou: formulesNou, nous: defs.map(() => new Array(dn.n).fill(null)), logs: defs.map(() => []) };
+      for (let i = 0; i < dn.n; i++) {
+        const r = dn.primera + i, id = idsFila_(dn, r);
+        const ro = (id.login && perLogin.get(id.login) !== undefined) ? perLogin.get(id.login) : ((id.sis && perSis.get(id.sis) !== undefined) ? perSis.get(id.sis) : undefined);
+        if (ro === undefined) { info.nomesNou++; continue; }
+        usades.add(ro); info.parelles++;
+        const nomAl = String(dn.vals[r][dn.idxNom]);
+        defs.forEach((d, k) => {
+          const vv = dv.vals[ro][d.iVell], vn = dn.vals[r][d.iNou];
+          if (buitImp_(vv)) return;
+          const v = valorImportat_(colPerIdx[d.iNou], vv);
+          if (!v.ok) {
+            res.totalNoValids++;
+            if (res.noValids.length < 60) res.noValids.push({ aula: nomAula, nom: nomAl, camp: d.nom, valor: String(dv.disp[ro][d.iVell]) });
+            return;
+          }
+          if (formulesNou[i] && formulesNou[i][d.iNou]) { res.formules++; return; } // una fórmula del full nou no es pisa mai
+          if (buitImp_(vn)) { plan.nous[k][i] = v.valor; info.omplerts++; plan.logs[k].push([new Date(), u.email, a.id, nomAula, nomAl, clauAlumne_(dn, r).substring(2), d.nom, '', norm_(v.valor), ORIGEN_IMPORTACIO]); }
+          else if (igualValors_(vn, v.valor)) info.iguals++;
+          else {
+            info.conflictes++; res.totalConflictes++;
+            if (res.conflictes.length < 60) res.conflictes.push({ aula: nomAula, nom: nomAl, camp: d.nom, actual: String(dn.disp[r][d.iNou]), antic: String(dv.disp[ro][d.iVell]) });
+            if (sobrescriu) { plan.nous[k][i] = v.valor; res.sobrescrites++; plan.logs[k].push([new Date(), u.email, a.id, nomAula, nomAl, clauAlumne_(dn, r).substring(2), d.nom, norm_(vn), norm_(v.valor), ORIGEN_IMPORTACIO + ' (sobrescrit)']); }
+          }
+        });
+      }
+      for (let i = 0; i < dv.n; i++) if (!usades.has(dv.primera + i)) info.nomesAntic++;
+      plans.push(plan);
+    });
+    if (!res.aules.some(x => x.trobada)) throw new Error(M_('El full antic no té cap pestanya amb el nom de les aules d\'aquesta assignatura.'));
+
+    // Registre d'assistència amb QR
+    const clauFirma = (sessio, login, sis, email) => String(sessio) + '|' + (normalitza_(login) || (normalitza_(sis) ? 'sis:' + normalitza_(sis) : 'mail:' + normalitza_(email)));
+    const clauAs = new Set(llegeixTaula_(T_ASSIST).filter(f => String(f[1]) === a.id).map(f => clauFirma(f[9], f[5], f[4], f[3])));
+    const frAs = vell.getSheetByName(T_ASSIST), novesAs = [];
+    if (frAs && frAs.getLastRow() > 1) {
+      const rg = frAs.getRange(1, 1, frAs.getLastRow(), frAs.getLastColumn()), vals = rg.getValues(), disp = rg.getDisplayValues();
+      const ix = {}; vals[0].forEach((h, c) => { const k = normalitza_(h); if (k && ix[k] === undefined) ix[k] = c; });
+      const g = (r, nom) => ix[normalitza_(nom)] === undefined ? '' : disp[r][ix[normalitza_(nom)]];
+      if (ix[normalitza_('Id sessió')] === undefined) res.avisos.push(M_('El registre d\'assistència del full antic no té les columnes esperades. No s\'ha copiat.'));
+      else for (let r = 1; r < vals.length; r++) {
+        if (!g(r, 'Id sessió')) continue;
+        if (aulesNorm.indexOf(normalitza_(g(r, 'Aula'))) === -1) { res.assist.ignorades++; continue; }
+        const k = clauFirma(g(r, 'Id sessió'), g(r, 'ID Login'), g(r, 'ID SIS'), g(r, 'Email'));
+        if (clauAs.has(k)) { res.assist.jaHi++; continue; }
+        clauAs.add(k); res.assist.noves++;
+        novesAs.push([ix['timestamp'] !== undefined ? vals[r][ix['timestamp']] : '', a.id, g(r, 'Nom'), g(r, 'Email'), g(r, 'ID SIS'), g(r, 'ID Login'), g(r, 'Aula'), g(r, 'Data sessió'), g(r, 'Torn'), g(r, 'Id sessió'), g(r, 'Dispositiu'), g(r, 'Identitat'), '']);
+      }
+    }
+
+    // Resum de sessions
+    const clauRs = new Set(llegeixTaula_(T_RESUM).filter(f => String(f[0]) === a.id).map(f => String(f[3])));
+    const frRs = vell.getSheetByName(T_RESUM), novesRs = [];
+    if (frRs && frRs.getLastRow() > 1) {
+      const rg = frRs.getRange(1, 1, frRs.getLastRow(), frRs.getLastColumn()), vals = rg.getValues(), disp = rg.getDisplayValues();
+      const ix = {}; vals[0].forEach((h, c) => { const k = normalitza_(h); if (k && ix[k] === undefined) ix[k] = c; });
+      const pos = nom => { const k = Object.keys(ix).find(x => x.indexOf(normalitza_(nom)) === 0); return k === undefined ? undefined : ix[k]; };
+      const t = (r, nom) => pos(nom) === undefined ? '' : disp[r][pos(nom)];
+      const v = (r, nom) => pos(nom) === undefined ? '' : vals[r][pos(nom)];
+      if (ix[normalitza_('Id sessió')] === undefined) res.avisos.push(M_('El resum de sessions del full antic no té la columna Id sessió. No s\'ha copiat.'));
+      else for (let r = 1; r < vals.length; r++) {
+        const id = t(r, 'Id sessió');
+        if (!id) continue;
+        if (clauRs.has(id)) { res.resum.jaHi++; continue; }
+        clauRs.add(id); res.resum.noves++;
+        novesRs.push([a.id, t(r, 'Data sessió'), t(r, 'Torn'), id, '', v(r, 'Confirmats'), v(r, 'Intents bloquejats'), v(r, 'Recompte'), v(r, 'Diferència'), v(r, 'Tancada a')]);
+      }
+    }
+
+    // Cursos anteriors
+    const taulaAnt = llegeixTaula_(T_ANT);
+    const jaAnt = f => taulaAnt.some(x => normalitza_(x[0]) === normalitza_(a.codi) && (String(x[2]).trim() === f.id || normalitza_(x[1]) === normalitza_(f.curs)));
+    const frAn = vell.getSheetByName(T_ANT), novesAn = [];
+    if (frAn && frAn.getLastRow() > 1) {
+      frAn.getRange(2, 1, frAn.getLastRow() - 1, Math.min(2, frAn.getLastColumn())).getDisplayValues().forEach(f => {
+        const x = { curs: String(f[0]).trim(), id: String(f[1] || '').trim() };
+        if (!x.curs || !/^[A-Za-z0-9_-]{20,}$/.test(x.id)) return;
+        if (jaAnt(x)) { res.anteriors.jaHi++; return; }
+        res.anteriors.noves++; novesAn.push([a.codi, x.curs, x.id, '']); taulaAnt.push([a.codi, x.curs, x.id, '']);
+      });
+    }
+
+    if (!aplica) return res;
+    // Qui ha confirmat sobreescriure ha vist aquest nombre de conflictes: si ha canviat, s'ha de tornar a mirar.
+    if (sobrescriu && res.totalConflictes && Number(esperats) !== res.totalConflictes) throw new Error(M_('Els conflictes han canviat des de la vista prèvia. Torna a mirar què s\'importaria.'));
+
+    // ---- FASE 2: s'escriu. Cada columna escrita queda al registre de canvis encara que després falli alguna altra cosa ----
+    const logEscrit = [];
+    try {
+      plans.forEach(p => {
+        if (!p.dn.n) return;
+        p.defs.forEach((d, k) => {
+          if (!p.nous[k].some(v => v !== null)) return;
+          const valors = p.nous[k].map((v, i) => [v !== null ? v : (p.formulesNou[i][d.iNou] || p.dn.vals[p.dn.primera + i][d.iNou])]);
+          p.nou.getRange(p.dn.primera + 1, d.iNou + 1, p.dn.n, 1).setValues(valors);
+          p.logs[k].forEach(l => logEscrit.push(l));
+        });
+      });
+      if (novesAs.length) {
+        const full = taula_(T_ASSIST), f1 = full.getLastRow() + 1;
+        asseguraFiles_(full, f1, novesAs.length);
+        full.getRange(f1, 2, novesAs.length, CAP[T_ASSIST].length - 1).setNumberFormat('@');
+        full.getRange(f1, 1, novesAs.length, CAP[T_ASSIST].length).setValues(novesAs);
+      }
+      if (novesRs.length) {
+        const full = taula_(T_RESUM), f1 = full.getLastRow() + 1;
+        asseguraFiles_(full, f1, novesRs.length);
+        full.getRange(f1, 1, novesRs.length, 5).setNumberFormat('@');
+        full.getRange(f1, 1, novesRs.length, CAP[T_RESUM].length).setValues(novesRs);
+      }
+      if (novesAn.length) {
+        const full = taula_(T_ANT), f1 = full.getLastRow() + 1;
+        asseguraFiles_(full, f1, novesAn.length);
+        full.getRange(f1, 1, novesAn.length, 3).setNumberFormat('@');
+        full.getRange(f1, 1, novesAn.length, CAP[T_ANT].length).setValues(novesAn.map(f => f.concat(['']).slice(0, CAP[T_ANT].length)));
+      }
+      res.escrits = logEscrit.length;
+      logEscrit.push([new Date(), u.email, a.id, '', '', '', 'Importació', '', M_('Full antic: ') + res.titol, ORIGEN_IMPORTACIO]);
+    } finally {
+      registraCanvis_(logEscrit);
+      SpreadsheetApp.flush();
+      invalidaIndex_(a);
+    }
+    return res;
+  } finally { if (aplica) lock.releaseLock(); }
+}
+
 // ================== ASSISTÈNCIA A PRÀCTIQUES (QR ROTATIU) ==================
 // El professorat obre la sessió des del panell (pestanya "Assistència" de l'assignatura) i
 // projecta el QR. L'alumnat l'escaneja sense iniciar sessió, tria el seu nom i escriu el seu
@@ -1830,10 +2325,15 @@ function comptaConfirmats_(idSessio) {
 }
 function urlWebApp_() { if (URL_WEBAPP) return URL_WEBAPP; try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; } }
 
+/** Accés a l'assistència i als torns: qui té alguna aula de l'assignatura o el permís de només pràctiques. */
 function contextAssist_(token, idAssig) {
-  const ctx = context_(token, idAssig);
-  if (!ctx.a.practiques) throw new Error(M_('Aquesta assignatura no té pràctiques.'));
-  return ctx;
+  const u = usuari_(token);
+  const a = assignatures_().find(x => x.id === idAssig);
+  if (!a) throw new Error(M_('No trobo l\'assignatura.'));
+  const acc = acces_(u, a, permisos_());
+  if (!acc.veu.length && !acc.nomesPra) throw new Error(M_('No tens accés a aquesta assignatura.'));
+  if (!a.practiques) throw new Error(M_('Aquesta assignatura no té pràctiques.'));
+  return { u: u, a: a, acc: acc };
 }
 function apiAssistObre(token, idAssig) {
   const ctx = contextAssist_(token, idAssig);
@@ -2008,13 +2508,13 @@ function sincronitzaTorns_(a) {
 }
 function sincronitzaTornsSiCal_(a) {
   if (!a.practiques || a.arxivada || PropertiesService.getScriptProperties().getProperty('TB_' + a.id) !== '1') return;
-  const lock = LockService.getScriptLock();
+  const lock = pany_(a.id);
   if (!lock.tryLock(8000)) return; // es farà a la propera lectura
   try { sincronitzaTorns_(a); } finally { lock.releaseLock(); }
 }
 
 function vistaTorns_(ctx) {
-  const a = ctx.a, torns = torns_(a.id), cfg = cfgTorns_(a.id), ins = inscripcions_(a.id), veu = ctx.acc.veu;
+  const a = ctx.a, torns = torns_(a.id), cfg = cfgTorns_(a.id), ins = inscripcions_(a.id), veu = ctx.acc.nomesPra ? a.aules : ctx.acc.veu; // qui porta les pràctiques veu l'alumnat de tots els torns (nom i aula, cap nota)
   const perLogin = {};
   ins.forEach(x => { perLogin[normalitza_(x.login)] = x; });
   const compte = {};
@@ -2039,7 +2539,7 @@ function apiDesaTorns(token, idAssig, d) {
   const ob = String((d && d.obertura) || '').trim(), ta = String((d && d.tancament) || '').trim();
   if ((ob || ta) && !(reMoment.test(ob) && reMoment.test(ta) && esISO_(ob.substring(0, 10)) && esISO_(ta.substring(0, 10)))) throw new Error(M_('Indica la data i l\'hora d\'obertura i de tancament de la inscripció.'));
   if (ob && ta <= ob) throw new Error(M_('El tancament de la inscripció ha de ser posterior a l\'obertura.'));
-  const lock = LockService.getScriptLock();
+  const lock = pany_();
   if (!lock.tryLock(20000)) throw new Error(M_('El servidor està ocupat. Torna-ho a provar en uns segons.'));
   try {
     const vells = torns_(idAssig), ids = {};
@@ -2089,7 +2589,7 @@ function apiMouTorn(token, idAssig, login, idTorn) {
   const ctx = contextAssist_(token, idAssig);
   exigeixCoord_(ctx.u);
   if (ctx.a.arxivada) throw new Error(M_('Aquesta assignatura està arxivada.'));
-  const lock = LockService.getScriptLock();
+  const lock = pany_();
   if (!lock.tryLock(20000)) throw new Error(M_('El servidor està ocupat. Torna-ho a provar en uns segons.'));
   try {
     const al = alumnatAssist_(idAssig).find(x => normalitza_(x.idLogin) === normalitza_(login));
@@ -2737,7 +3237,17 @@ const ES_MSG = {
   "Introdueix el teu correu de la UOC (usuari@uoc.edu).": "Introduce tu correo de la UOC (usuario@uoc.edu).",
   "No he pogut identificar-te. Torna a escriure el teu nom i tria'l de la llista.": "No he podido identificarte. Vuelve a escribir tu nombre y elígelo de la lista.",
   "El nom i el correu no coincideixen. Revisa que hagis triat el teu nom i escrit el teu correu de la UOC.": "El nombre y el correo no coinciden. Revisa que hayas elegido tu nombre y escrito tu correo de la UOC.",
-  "El servidor està ocupat. Torna-ho a provar en uns segons.": "El servidor está ocupado. Vuelve a intentarlo en unos segundos."
+  "El servidor està ocupat. Torna-ho a provar en uns segons.": "El servidor está ocupado. Vuelve a intentarlo en unos segundos.",
+  "No reconec l'enllaç o l'ID del full antic.": "No reconozco el enlace o el ID de la hoja antigua.",
+  "No he pogut obrir el full antic. Comprova l'enllaç i que el compte del panell hi tingui accés.": "No he podido abrir la hoja antigua. Comprueba el enlace y que la cuenta del panel tenga acceso.",
+  "El full antic no té la pestanya ": "La hoja antigua no tiene la pestaña ",
+  "Full antic: ": "Hoja antigua: ",
+  "El registre d'assistència del full antic no té les columnes esperades. No s'ha copiat.": "El registro de asistencia de la hoja antigua no tiene las columnas esperadas. No se ha copiado.",
+  "El resum de sessions del full antic no té la columna Id sessió. No s'ha copiat.": "El resumen de sesiones de la hoja antigua no tiene la columna Id sessió. No se ha copiado.",
+  "Aquest full és del panell nou, no un full antic.": "Esta hoja es del panel nuevo, no una hoja antigua.",
+  "El full antic no té cap pestanya amb el nom de les aules d'aquesta assignatura.": "La hoja antigua no tiene ninguna pestaña con el nombre de las aulas de esta asignatura.",
+  "Els conflictes han canviat des de la vista prèvia. Torna a mirar què s'importaria.": "Los conflictos han cambiado desde la vista previa. Vuelve a mirar qué se importaría.",
+  "El semestre nou ha de ser diferent del de l'assignatura que copies.": "El semestre nuevo debe ser distinto del de la asignatura que copias."
 };
 
 // ================== PÀGINA DE L'ALUMNAT (ASSISTÈNCIA) ==================
@@ -2942,7 +3452,7 @@ function escapaHtml_(s) {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
-window.DEMO_FN={doGet,apiDemanaCodi,apiEntra,apiTancaSessions,apiSessio,apiAula,apiCerca,apiDesa,apiAnalitzaCsv,apiPrevisualitzaNotes,apiPrevisualitzaAlumnat,apiAfegeixAlumnat,apiExportaCanvas,apiNotesFinals,apiInforme,apiPlanificacio,apiProposaDates,apiDesaCalendari,apiDesaPlanificacio,apiMatricules,apiEstructuraCsv,apiDesaAssignatura,apiArxiva,apiProfessorat,apiDesaProfessorat,apiRepetidors,apiAssistObre,apiAssistEstat,apiAssistTanca,apiAssistAplica,apiTorns,apiDesaTorns,apiMouTorn,apiPubTorns,apiPubTornsSuggereix,apiPubTornsIdentifica,apiPubTornsInscriu,webSuggereixAlumnes,webCercaAlumne,webConfirmaAssistencia};
+window.DEMO_FN={doGet,apiDemanaCodi,apiEntra,apiTancaSessions,apiSessio,apiAula,apiRefrescaDades,apiCerca,apiDesa,apiAnalitzaCsv,apiPrevisualitzaNotes,apiPrevisualitzaAlumnat,apiAfegeixAlumnat,apiExportaCanvas,apiNotesFinals,apiInforme,apiPlanificacio,apiProposaDates,apiDesaCalendari,apiDesaPlanificacio,apiAgenda,apiMatricules,apiEstructuraCsv,apiDesaAssignatura,apiCopiaEstructura,apiArxiva,apiProfessorat,apiDesaProfessorat,apiRepetidors,apiImportaAntic,apiAssistObre,apiAssistEstat,apiAssistTanca,apiAssistAplica,apiTorns,apiDesaTorns,apiMouTorn,apiPubTorns,apiPubTornsSuggereix,apiPubTornsIdentifica,apiPubTornsInscriu,webSuggereixAlumnes,webCercaAlumne,webConfirmaAssistencia};
 })();
 </script>
 <script>
@@ -2971,10 +3481,11 @@ function fullDe(id, aula) {
   var f = E.mestre.getSheetByName("Assignatures").getDataRange().getValues().filter(function (r) { return r[0] === id; })[0];
   return SpreadsheetApp.openById(f[10]).getSheetByName(aula);
 }
+var BIAIX = { "BIOQ-2026-2|CAST 1": 0.2 }, DIFICIL = { "BIOQ-2026-2|R3": -0.22, "ANAT-2026-2|R3.2": -0.15, "MICRO-2026-2|R2": -0.12 };
 function omple(id, aula, gent, cfg, complet) {
   var f = fullDe(id, aula), cap = f.rows[0].map(function (x) { return x.v; }), C = function (h) { return cap.indexOf(h); };
   gent.slice().sort(function (x, y) { return x.nom.localeCompare(y.nom, "ca"); }).forEach(function (al, i) {
-    var r = i + 1, niv = 0.45 + rnd() * 0.55, suma = 0, set = function (h, v) { if (C(h) !== -1) f._cel(r, C(h)).v = v; };
+    var r = i + 1, niv = 0.45 + rnd() * 0.55 + (BIAIX[id + "|" + aula] || 0), suma = 0, set = function (h, v) { if (C(h) !== -1) f._cel(r, C(h)).v = v; };
     set("Nom i Cognoms", al.nom); set("ID Login", al.login); set("ID SIS", al.sis); set("Email", al.login + "@uoc.edu");
     set("Repetidor", "No");
     var abandona = rnd() < 0.06;
@@ -2982,7 +3493,8 @@ function omple(id, aula, gent, cfg, complet) {
       if (!complet && k === cfg.activitats.length - 1) return;
       if (x.codi === "Pra" && al.repetidor) return;
       if ((abandona && k > 1) || rnd() < 0.03) { set(x.codi, "NP"); return; }
-      var v = Math.round(x.punts * Math.max(0.2, Math.min(1, niv + (rnd() - 0.5) * 0.3)) * 10) / 10;
+      if (DIFICIL[id + "|" + x.codi] && rnd() < 0.12) { set(x.codi, "NP"); return; }
+      var v = Math.round(x.punts * Math.max(0.2, Math.min(1, niv + (DIFICIL[id + "|" + x.codi] || 0) + (rnd() - 0.5) * 0.3)) * 10) / 10;
       set(x.codi, v); suma += v;
     });
     set("AC FINAL", Math.round((suma + (i % 11 === 5 ? 1.5 : 0)) * 100) / 100);
@@ -3025,6 +3537,16 @@ antic.posa("CAT", [["Cognoms", "Nom", "ID", "SIS Login ID", "Pra", "R2.1", "Assi
   var p = x.nom.split(" "); return [p.slice(1).join(" "), p[0], 300 + i, x.login, [8.5, 3, "NP", 7][i], 6, "Si"];
 })));
 E.mestre.posa("Cursos anteriors", [["Codi assignatura", "Curs", "Id del full", "Punts de Pra (opcional)"], ["ANAT", "2026-1", antic.getId(), ""]]);
+// Un full fet amb l'script antic (format antic: "% NP", "Incidències o peticions especials…", registre del QR), per provar la importació
+var vellFull = SIM.registra(new SIM.Llibre("Seguiment alumnat Anatomia 2026-2 (full antic fictici)"));
+var primers = tots["ANAT-2026-2|CAT 1"].slice(0, 6);
+vellFull.posa("CAT 1", [["Nom i Cognoms", "Repetidor", "Convalida", "NEE", "Pra", "R2.1", "R2.2", "% NP", "AC\nFINAL", "Assistència pràctiques", "Nota AC", "Incidències o peticions especials de l'alumnat en les entregues", "Email", "ID SIS", "ID Login"]].concat(primers.map(function (x, i) {
+  return [x.nom, "No", "", "", "", "", "", "0,00%", "", i === 3 ? "Justificada" : "Si", 0, i === 1 ? "Ha avisat que lliurarà tard (full antic fictici)." : "", x.login + "@uoc.edu", 900100 + i, x.login];
+})));
+vellFull.posa("Registre assistència", [["Timestamp", "Nom", "Email", "ID SIS", "ID Login", "Aula", "Data sessió", "Torn", "Id sessió", "Dispositiu", "Identitat"]].concat(primers.map(function (x, i) {
+  return [new Date(2026, 10, 23, 9, i), x.nom, x.login + "@uoc.edu", String(900100 + i), x.login, "CAT 1", "23/11/2026", "Matí", "Sdemo001", "demo-dispositiu-" + i, "Nom + email (no verificat)"];
+})));
+vellFull.posa("Resum sessions", [["Data sessió", "Torn", "Id sessió", "Confirmats", "Intents bloquejats (mateix mòbil)", "Recompte a l'aula", "Diferència (confirmats - aula)", "Tancada a"], ["23/11/2026", "Matí", "Sdemo001", 6, 0, "", "", new Date(2026, 10, 23, 13, 0)]]);
 // Calendari del semestre i dates dels reptes
 (function () {
   var dies = "", ini = "2026-09-01", fi = "2027-01-31";
@@ -3035,6 +3557,15 @@ E.mestre.posa("Cursos anteriors", [["Codi assignatura", "Curs", "Id del full", "
   }
   F.apiDesaCalendari("", "2026-2", { inici: ini, fi: fi, tancament: "2027-01-15", dies: dies });
   ["ANAT-2026-2", "BIOQ-2026-2", "MICRO-2026-2"].forEach(function (id) { F.apiDesaPlanificacio("", id, F.apiProposaDates("", id, {})); });
+  // A l'últim bloc ja tancat de Bioquímica i de Microbiologia hi queden notes per posar, perquè l'agenda tingui correccions pendents
+  var avui = new Date().toISOString().substring(0, 10);
+  [["BIOQ-2026-2", "CAT 1", 7], ["MICRO-2026-2", "CAT 2", 5]].forEach(function (x) {
+    var tancats = F.apiPlanificacio("", x[0]).blocs.filter(function (b) { return b.fi && b.fi < avui; });
+    if (!tancats.length) return;
+    var f = fullDe(x[0], x[1]), cap = f.rows[0].map(function (c) { return c.v; });
+    tancats[tancats.length - 1].activitats.forEach(function (codi) { var j = cap.indexOf(codi); for (var r = 1; r <= x[2]; r++) f._cel(r * 2, j).v = ""; });
+    f.recalcula();
+  });
 })();
 (function () { // torns de pràctiques d'Anatomia: inscripció oberta, amb uns quants alumnes ja apuntats
   var p2 = function (n) { return ("0" + n).slice(-2); }, iso = function (d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }, dia = function (n) { return iso(new Date(Date.now() + n * 86400000)); };
@@ -3043,7 +3574,9 @@ E.mestre.posa("Cursos anteriors", [["Codi assignatura", "Curs", "Id del full", "
   al.filter(function (x) { return x.aula === "CAT 1"; }).slice(0, 9).forEach(function (x, i) { F.apiMouTorn("", "ANAT-2026-2", x.k, i < 6 ? "T1" : "T2"); });
   al.filter(function (x) { return x.aula === "CAST 1"; }).slice(0, 5).forEach(function (x) { F.apiMouTorn("", "ANAT-2026-2", x.k, "T3"); });
 })();
-F.apiDesaProfessorat("", [{ email: "docent@uoc.edu", nom: "Docent de prova", rol: "Professorat", permisos: { "ANAT-2026-2": ["CAT 1"], "BIOQ-2026-2": ["CAST 1"] } }]);
+F.apiDesaProfessorat("", [{ email: "docent@uoc.edu", nom: "Docent de prova", rol: "Professorat", permisos: { "ANAT-2026-2": ["CAT 1"], "BIOQ-2026-2": ["CAST 1"] } },
+  { email: "docent2@uoc.edu", nom: "Segon docent de prova", rol: "Professorat", permisos: { "ANAT-2026-2": ["CAST 1"], "BIOQ-2026-2": ["CAT 1"] } },
+  { email: "practiques@uoc.edu", nom: "Docent de pràctiques", rol: "Professorat", permisos: { "ANAT-2026-2": ["Pràctiques"], "BIOC-2026-2": ["Pràctiques"] } }]);
 E.cache = {};
 
 /** CSV com el que exporta Canvas: porta l'últim repte que falta, alguna nota corregida i un alumne nou. */
@@ -3084,9 +3617,9 @@ function corredor(ok, ko) {
   return o;
 }
 window.google = { script: { run: corredor(null, null) } };
-window.DEMO = { csv: csvExemple, entra: function (email) { E.visitant = email; },
+window.DEMO = { idAntic: vellFull.getId(), csv: csvExemple, entra: function (email) { E.visitant = email; },
   darrerCodi: function (email) { var m = E.correus.filter(function (c) { return c.a === String(email).trim().toLowerCase(); }).pop(); return m ? m.assumpte.match(/(\d{6})/)[1] : ""; },
-  usuaris: [{ email: "coordinacio@uoc.edu", etiqueta: "Coordinació (ho veu tot)" }, { email: "docent@uoc.edu", etiqueta: "Docent amb dues aules" }, { email: "", etiqueta: "Sense sessió (pantalla d'accés)" }] };
+  usuaris: [{ email: "coordinacio@uoc.edu", etiqueta: "Coordinació (ho veu tot)" }, { email: "docent@uoc.edu", etiqueta: "Docent amb dues aules" }, { email: "practiques@uoc.edu", etiqueta: "Docent només de pràctiques (QR i torns)" }, { email: "", etiqueta: "Sense sessió (pantalla d'accés)" }] };
 })();
 
 </script>
@@ -3107,15 +3640,19 @@ ca: {
     { t: "Exportar", p: ["«Notes finals per a actes» descarrega un fitxer per a l'Excel amb Nota AC, PAF, nota final i MH.", "«CSV per pujar a Canvas» serveix per portar a Canvas notes posades aquí, com les de pràctiques. Canvas mostra els canvis abans d'aplicar-los: revisa'ls."] },
     { t: "Matrícula d'honor", p: ["Amb una nota final de 9 o més pots marcar «MH proposta». És una proposta: la coordinació decideix, perquè el nombre de matrícules és limitat."] },
     { t: "Assistència a pràctiques", p: ["Entra a l'assignatura i obre la pestanya «Assistència». Prem «Obre la sessió i mostra el QR» i projecta la pantalla. La sessió val per a totes les aules de l'assignatura.", "El QR canvia cada 30 segons i cada codi val un minut i mig com a màxim: no serveix enviar-lo a algú de fora. La sessió es tanca sola als 20 minuts.", "L'alumne escaneja el QR amb la càmera del mòbil, sense iniciar sessió. Escriu unes lletres del seu nom, es tria a la llista i escriu el seu correu de la UOC, que ha de coincidir amb el nom triat. Té 5 minuts per confirmar.", "Des d'un mateix mòbil només es pot registrar un alumne per sessió. Els intents d'un segon alumne es compten i els veus a la pantalla.", "La pantalla mostra quants han confirmat, mai els noms. Abans de tancar, compta l'alumnat de l'aula i escriu-ho: en tancar veus la diferència amb les confirmacions. És el control real, perquè la identitat no està verificada.", "Si a algú li falla el mòbil, avisa la coordinació: pot posar-li «Si» o «Justificada» a mà i el sistema no ho canviarà.", "El registre no passa sol al quadern: ho fa la coordinació amb «Aplica l'assistència a les aules»."] },
+    { t: "Si només portes les pràctiques", p: ["Entres igual que tothom, amb el teu correu i un codi. Veuràs les assignatures on fas pràctiques amb dues pestanyes: «Torns» i «Assistència». No tens accés a les aules ni a cap nota.", "A «Torns» hi ha l'alumnat apuntat a cada torn, per saber qui ha de venir cada dia.", "A «Assistència» obres la sessió i projectes el QR, com s'explica més avall."] },
     { t: "Torns de pràctiques", p: ["A la pestanya «Torns» de les assignatures amb pràctiques hi ha els torns (dia, horari, idioma i places) i l'alumnat de les teves aules que s'hi ha apuntat. Els torns i els canvis de torn els fa coordinació.", "Al quadern, la columna «Torn pràctiques» mostra el dia i l'horari de cada alumne. La columna «Avís torn» marca «Fora de torn» quan algú ha signat l'assistència amb el QR un dia o una hora que no eren els seus, o sense tenir torn; passa-hi el ratolí per veure'n el detall. Signar, se'l deixa signar igualment.", "Qui té les pràctiques convalidades no té torn ni genera avisos."] },
     { t: "Dates dels reptes", p: ["A la pestanya «Planificació» de l'assignatura hi ha les dates d'obertura, tancament i correcció de cada bloc de reptes, i el calendari del semestre.", "Al quadern, en passar el ratolí pel nom d'un repte veus quan tanca i fins quan es pot corregir.", "Si un repte ha passat la data de correcció i encara té alumnes sense nota, a dalt del quadern surt «Correcció vençuda» amb el repte i quants en falten."] },
-    { t: "Altres columnes i l'informe", p: ["A «Incidències» apunta peticions o problemes de l'alumne; a «NEE», les necessitats educatives reconegudes.", "«Repetidor» i «Convalida» els omple la coordinació a partir dels semestres anteriors.", "La pestanya «Informe» mostra estadístiques per aula, les notes posades per repte i la distribució de la nota final. Es pot descarregar o imprimir."] }
+    { t: "Altres columnes i l'informe", p: ["A «Incidències» apunta peticions o problemes de l'alumne; a «NEE», les necessitats educatives reconegudes.", "«Repetidor» i «Convalida» els omple la coordinació a partir dels semestres anteriors.", "La pestanya «Informe» mostra estadístiques per aula, les notes posades per repte i la distribució de la nota final. Es pot descarregar o imprimir."] },
+    { t: "Agenda de lliuraments i correccions", p: ["La pestanya «Agenda» de l'inici reuneix les dates de tots els reptes de les teves assignatures: obertura, lliurament (tancament) i fi de correcció, en un calendari i en una llista.", "A dalt hi ha el que demana atenció: correccions vençudes, reptes en correcció i lliuraments oberts, amb el percentatge de notes posades a les teves aules (nota o NP) i, si en veus més d'una, quantes en falten a cadascuna.", "«Afegeix-ho al meu calendari (.ics)» baixa un fitxer per importar a Google Calendar o a Outlook. Si les dates canvien, torna'l a importar: els esdeveniments s'actualitzen, no es dupliquen.", "Les dates les fixa la coordinació a la pestanya «Planificació» de cada assignatura."] },
+    { t: "Estadístiques comparatives de l'informe", p: ["«Reptes: dificultat i lliurament»: nota mitjana de cada repte en percentatge dels seus punts i percentatge de lliurament (notes / notes + NP) entre l'alumnat que ha lliurat algun repte. Hi surt marcat el repte amb la mitjana més baixa i el menys lliurat.", "«Comparació entre aules» (si veus més d'una aula): cada aula es compara amb la resta. Es marca amb ▲ o ▼ quan l'interval de confiança del 95 % de la diferència no inclou el 0 i l'efecte és com a mínim mitjà (d de Cohen de 0,5 o més). Amb menys de 5 notes no es compara.", "El mapa de calor mostra la mitjana de cada repte a cada aula: és la manera més justa de comparar criteris de correcció, perquè no depèn de quants reptes hi ha corregits. Si les aules no van igual d'avançades en la correcció, la Nota AC no es destaca.", "És una orientació, no un judici: l'alumnat d'una aula pot ser diferent i, amb moltes comparacions, alguna diferència pot sortir per atzar."] }
   ],
   coord: [
+    { t: "Informe: comparació per docent", p: ["A l'«Informe», la coordinació veu a més el nom del professorat al costat de cada aula i la taula «Per docent»: les aules de cada docent juntes comparades amb les dels altres, amb el mateix criteri de ▲ ▼. El professorat no veu ni els noms ni aquesta taula.", "El professorat de cada aula surt de «Professorat i permisos»."] },
     { t: "Crear una assignatura", p: ["A l'inici, «Crea una assignatura». Indica el nom, els codis de la UOC (format 18.100: un per a les aules en català i un altre per a les de castellà, perquè són diferents), un codi curt (el mateix cada semestre: serveix per trobar repetidors), el grau i el semestre.", "El panell sap l'idioma de cada aula pel nom: CAT 1 és en català i CAST 1 en castellà. Si en importar notes el CSV porta un codi de la UOC que no és el d'aquella aula (per exemple, el de castellà en una aula en català), t'avisa.", "Marca si té pràctiques. Amb pràctiques hi ha la columna Pra, la convalidació i l'assistència obligatòria; sense, no.", "Defineix els reptes i els seus punts. Han de sumar 100. Indica també les aules.", "Per no escriure'ls a mà, prem «Omple els reptes des d'un CSV de Canvas» i tria el CSV de notes de l'assignatura: en llegeix els codis (R1.1, R2.3, Pra…) i els punts de cada activitat.", "El panell crea un full de càlcul nou amb una pestanya per aula, a la mateixa carpeta de Drive on hi ha el full mestre. El pots moure a una altra carpeta quan vulguis: el panell el troba igualment.", "No hi canviïs capçaleres ni hi moguis columnes a mà."] },
     { t: "Canviar l'estructura", p: ["Dins de l'assignatura: «Configuració» i «Edita l'estructura».", "Pots reanomenar reptes, reordenar-los amb les fletxes, canviar-ne els punts i afegir-ne. Cada columna conserva les seves notes.", "Un repte només es pot eliminar si no té cap nota; una aula, si no té alumnat. «Amb o sense pràctiques» no es pot canviar un cop creada.", "Aquí també actives que el professorat vegi les altres aules en lectura."] },
     { t: "Planificar les dates dels reptes", p: ["A l'assignatura, pestanya «Planificació». Primer el calendari del semestre: indica el primer i l'últim dia i la data de tancament del curs, prem «Crea el calendari» i marca cada dia com a lectiu (L), no lectiu (N), festiu (F) o pràctiques (P). Tria el tipus i fes clic als dies; amb Majúscules + clic es marca tot un interval. Desa'l.", "El calendari és un per semestre i el comparteixen totes les assignatures: només cal fer-lo un cop.", "Després, «Proposa les dates segons el pes»: reparteix els dies lectius entre els blocs (R1, R2…) en proporció al seu pes. El pes és, per defecte, la suma dels punts del bloc; si vols repartir per crèdits, escriu-los a la columna «Pes per repartir».", "Tots els reptes d'un bloc (R1.1, R1.2…) tenen les mateixes dates. La correcció venç 10 dies després del tancament; la de l'últim bloc, el dia abans del tancament del curs.", "La proposta no es desa sola: canvia a mà les dates que vulguis i prem «Desa les dates». El professorat les veu, però no les pot canviar.", "«Descarrega les dates» et dona la taula per copiar-la a Canvas. El panell no canvia les dates de Canvas."] },
-    { t: "Professorat i permisos", p: ["A «Professorat i permisos» afegeixes cada persona amb el seu correu i marques les aules de cada assignatura.", "El rol «Coordinació» ho veu i ho edita tot.", "Treure algú de la llista li talla l'accés a l'acte. «Tanca totes les sessions» obliga tothom a demanar un codi nou."] },
+    { t: "Professorat i permisos", p: ["A «Professorat i permisos» afegeixes cada persona amb el seu correu i marques les aules de cada assignatura.", "El rol «Coordinació» ho veu i ho edita tot.", "Treure algú de la llista li talla l'accés a l'acte. «Tanca totes les sessions» obliga tothom a demanar un codi nou.", "Per al professorat que només fa les pràctiques, marca «Només pràctiques» a l'assignatura i no li marquis cap aula: podrà obrir el QR d'assistència i veure qui hi ha a cada torn, però no entrarà a cap aula ni veurà cap nota. Pots tenir tantes persones com vulguis amb aquest permís."] },
     { t: "Alumnat", p: ["El CSV de notes de Canvas serveix per a tot. A principi de semestre, quan encara no té notes, puja'l amb «Afegeix alumnat» a cada aula: afegeix només qui encara no hi és, sense reordenar ni esborrar ningú. Més endavant, el mateix fitxer amb notes es puja amb «Importa notes de Canvas».", "L'estudiant de prova de Canvas no s'afegeix.", "T'avisa si un alumne nou ja és en una altra aula de la mateixa assignatura, i de qui ja no surt al CSV (possibles baixes)."] },
     { t: "Repetidors i convalidació de pràctiques", p: ["Serveix per marcar qui repeteix l'assignatura i, si té pràctiques, convalidar-les a qui ja les va aprovar, copiant-li la nota de Pra.", "Pas 1, només per a fulls antics: obre el full mestre (el full de càlcul on hi ha el panell), pestanya «Cursos anteriors», i afegeix una fila per cada full d'un semestre anterior amb el codi de l'assignatura (el mateix que al panell, p. ex. ANAT), el curs (p. ex. 2025-2) i l'ID del full. L'ID és el tros llarg de l'adreça del full, entre /d/ i /edit. El compte del panell ha de poder obrir aquell full.", "Si en aquell curs la Pra valia uns altres punts, escriu-los a la quarta columna i la nota es reescala. Si la deixes buida, s'entén que valia el mateix que ara.", "Els semestres creats amb el panell no cal apuntar-los: es troben sols pel codi de l'assignatura, estiguin arxivats o no.", "Pas 2: a l'assignatura, «Configuració» i «Comprova repetidors». Primer veus què s'ha pogut llegir de cada semestre (quants alumnes, de quines pestanyes, si hi ha columna de pràctiques). Si un full no s'obre o surt amb 0 alumnes, revisa l'ID o els permisos abans de continuar.", "Es reconeixen els fulls antics i els nous: l'alumne es busca per «SIS Login ID» o «ID Login» i, si n'hi ha, per «SIS User ID» o «ID SIS». La nota de pràctiques es llegeix de la columna «Pra» o d'una capçalera que contingui «pràctiques».", "Resultats: «Repetidor» (surt en un semestre anterior, sense pràctiques aprovades), «Repetidor, convalida pràctiques» (va aprovar la Pra, amb la meitat dels punts o més, al semestre més recent on surt) i «Repetidor, decideix-ho a mà» (la va aprovar en un semestre més antic però al més recent no, o aquest semestre ja té una altra nota de Pra).", "Pas 3: «Aplica-ho a totes les aules». Escriu «Si» o «No» a Repetidor, i a qui convalida li posa «Si» a Convalida i la nota a Pra. Els casos «decideix-ho a mà» queden com a repetidors i la convalidació la poses tu al quadern.", "Mai es canvia un «Si» posat a mà ni es trepitja una nota de Pra d'aquest semestre. Ho pots tornar a executar quan arribin matrícules noves: només escriu el que falta."] },
     { t: "Torns de pràctiques: configurar-los i gestionar-los", p: ["A l'assignatura, pestanya «Torns». Posa la data i l'hora d'obertura i de tancament de la inscripció i afegeix els torns: dia, hora d'inici i de final, idioma i places. Prem «Desa els torns i les dates».", "L'idioma decideix qui s'hi pot apuntar: a un torn en català només l'alumnat de les aules que comencen per CAT; a un torn en castellà s'hi pot apuntar tothom, també l'alumnat de les aules CAT.", "Copia l'enllaç del formulari i passa'l a l'alumnat. L'alumne escriu el seu nom, el tria de la llista i escriu el seu correu de la UOC (han de coincidir, com al QR). Veu els torns a què es pot apuntar (l'alumnat de les aules CAST, només els de castellà) amb les places lliures, i pot canviar de torn fins al tancament. Qui té les pràctiques convalidades no s'hi pot apuntar.", "Abans de l'obertura el formulari mostra els torns però no deixa apuntar-se; després del tancament, tampoc.", "A «Alumnat per torn» pots moure qualsevol alumne amb el desplegable, o deixar-lo sense torn. Fet a mà no hi ha límit de places ni d'idioma: el comptador del torn surt en vermell si passa de les places.", "No es pot eliminar un torn que té alumnat apuntat: mou-lo abans. Canviar el dia o l'hora d'un torn sí que es pot, i s'actualitza a tot arreu.", "«Descarrega la llista» baixa un fitxer per a l'Excel amb el torn de cada alumne, els que no en tenen i els convalidats.", "El torn de cada alumne surt a la columna «Torn pràctiques» de la seva aula. Si algú signa l'assistència amb el QR fora del seu torn (un altre dia, o més d'una hora abans o mitja hora després del seu horari) o sense tenir torn, se'l deixa signar, veu un avís al mòbil i a la columna «Avís torn» hi queda apuntat quan ha signat i quin era el seu torn.", "Les dades es guarden a tres pestanyes del full mestre: «Torns pràctiques», «Torns (dates inscripció)» i «Inscripcions pràctiques»."] },
@@ -3138,15 +3675,19 @@ es: {
     { t: "Exportar", p: ["«Notas finales para actas» descarga un archivo para Excel con Nota AC, PAF, nota final y MH.", "«CSV para subir a Canvas» sirve para llevar a Canvas notas puestas aquí, como las de prácticas. Canvas muestra los cambios antes de aplicarlos: revísalos."] },
     { t: "Matrícula de honor", p: ["Con una nota final de 9 o más puedes marcar «MH propuesta». Es una propuesta: la coordinación decide, porque el número de matrículas es limitado."] },
     { t: "Asistencia a prácticas", p: ["Entra en la asignatura y abre la pestaña «Asistencia». Pulsa «Abrir la sesión y mostrar el QR» y proyecta la pantalla. La sesión vale para todas las aulas de la asignatura.", "El QR cambia cada 30 segundos y cada código vale un minuto y medio como máximo: no sirve enviárselo a alguien de fuera. La sesión se cierra sola a los 20 minutos.", "El alumno escanea el QR con la cámara del móvil, sin iniciar sesión. Escribe unas letras de su nombre, se elige en la lista y escribe su correo de la UOC, que debe coincidir con el nombre elegido. Tiene 5 minutos para confirmar.", "Desde un mismo móvil solo se puede registrar un alumno por sesión. Los intentos de un segundo alumno se cuentan y los ves en pantalla.", "La pantalla muestra cuántos han confirmado, nunca los nombres. Antes de cerrar, cuenta el alumnado del aula y escríbelo: al cerrar ves la diferencia con las confirmaciones. Es el control real, porque la identidad no está verificada.", "Si a alguien le falla el móvil, avisa a la coordinación: puede ponerle «Si» o «Justificada» a mano y el sistema no lo cambiará.", "El registro no pasa solo al cuaderno: lo hace la coordinación con «Aplicar la asistencia a las aulas»."] },
+    { t: "Si solo llevas las prácticas", p: ["Entras igual que todo el mundo, con tu correo y un código. Verás las asignaturas donde haces prácticas con dos pestañas: «Turnos» y «Asistencia». No tienes acceso a las aulas ni a ninguna nota.", "En «Turnos» está el alumnado apuntado a cada turno, para saber quién tiene que venir cada día.", "En «Asistencia» abres la sesión y proyectas el QR, como se explica más abajo."] },
     { t: "Turnos de prácticas", p: ["En la pestaña «Turnos» de las asignaturas con prácticas están los turnos (día, horario, idioma y plazas) y el alumnado de tus aulas que se ha apuntado. Los turnos y los cambios de turno los hace coordinación.", "En el cuaderno, la columna «Torn pràctiques» muestra el día y el horario de cada alumno. La columna «Avís torn» marca «Fuera de turno» cuando alguien ha firmado la asistencia con el QR un día o una hora que no eran los suyos, o sin tener turno; pasa el ratón por encima para ver el detalle. Firmar, se le deja firmar igualmente.", "Quien tiene las prácticas convalidadas no tiene turno ni genera avisos."] },
     { t: "Fechas de los retos", p: ["En la pestaña «Planificación» de la asignatura están las fechas de apertura, cierre y corrección de cada bloque de retos, y el calendario del semestre.", "En el cuaderno, al pasar el ratón por el nombre de un reto ves cuándo cierra y hasta cuándo se puede corregir.", "Si un reto ha pasado la fecha de corrección y todavía tiene alumnos sin nota, arriba del cuaderno sale «Corrección vencida» con el reto y cuántos faltan."] },
-    { t: "Otras columnas y el informe", p: ["En «Incidencias» apunta peticiones o problemas del alumno; en «NEE», las necesidades educativas reconocidas.", "«Repetidor» y «Convalida» los rellena la coordinación a partir de los semestres anteriores.", "La pestaña «Informe» muestra estadísticas por aula, las notas puestas por reto y la distribución de la nota final. Se puede descargar o imprimir."] }
+    { t: "Otras columnas y el informe", p: ["En «Incidencias» apunta peticiones o problemas del alumno; en «NEE», las necesidades educativas reconocidas.", "«Repetidor» y «Convalida» los rellena la coordinación a partir de los semestres anteriores.", "La pestaña «Informe» muestra estadísticas por aula, las notas puestas por reto y la distribución de la nota final. Se puede descargar o imprimir."] },
+    { t: "Agenda de entregas y correcciones", p: ["La pestaña «Agenda» del inicio reúne las fechas de todos los retos de tus asignaturas: apertura, entrega (cierre) y fin de corrección, en un calendario y en una lista.", "Arriba está lo que pide atención: correcciones vencidas, retos en corrección y entregas abiertas, con el porcentaje de notas puestas en tus aulas (nota o NP) y, si ves más de una, cuántas faltan en cada una.", "«Añadirlo a mi calendario (.ics)» descarga un archivo para importar en Google Calendar o en Outlook. Si las fechas cambian, vuelve a importarlo: los eventos se actualizan, no se duplican.", "Las fechas las fija la coordinación en la pestaña «Planificación» de cada asignatura."] },
+    { t: "Estadísticas comparativas del informe", p: ["«Retos: dificultad y entrega»: nota media de cada reto en porcentaje de sus puntos y porcentaje de entrega (notas / notas + NP) entre el alumnado que ha entregado algún reto. Sale marcado el reto con la media más baja y el menos entregado.", "«Comparación entre aulas» (si ves más de un aula): cada aula se compara con el resto. Se marca con ▲ o ▼ cuando el intervalo de confianza del 95 % de la diferencia no incluye el 0 y el efecto es como mínimo medio (d de Cohen de 0,5 o más). Con menos de 5 notas no se compara.", "El mapa de calor muestra la media de cada reto en cada aula: es la forma más justa de comparar criterios de corrección, porque no depende de cuántos retos hay corregidos. Si las aulas no van igual de avanzadas en la corrección, la Nota AC no se destaca.", "Es una orientación, no un juicio: el alumnado de un aula puede ser distinto y, con muchas comparaciones, alguna diferencia puede salir por azar."] }
   ],
   coord: [
+    { t: "Informe: comparación por docente", p: ["En el «Informe», la coordinación ve además el nombre del profesorado junto a cada aula y la tabla «Por docente»: las aulas de cada docente juntas comparadas con las de los demás, con el mismo criterio de ▲ ▼. El profesorado no ve ni los nombres ni esta tabla.", "El profesorado de cada aula sale de «Profesorado y permisos»."] },
     { t: "Crear una asignatura", p: ["En el inicio, «Crear una asignatura». Indica el nombre, los códigos de la UOC (formato 18.100: uno para las aulas en catalán y otro para las de castellano, porque son distintos), un código corto (el mismo cada semestre: sirve para encontrar repetidores), el grado y el semestre.", "El panel sabe el idioma de cada aula por el nombre: CAT 1 es en catalán y CAST 1 en castellano. Si al importar notas el CSV trae un código de la UOC que no es el de esa aula (por ejemplo, el de castellano en un aula en catalán), te avisa.", "Marca si tiene prácticas. Con prácticas hay columna Pra, convalidación y asistencia obligatoria; sin ellas, no.", "Define los retos y sus puntos. Deben sumar 100. Indica también las aulas.", "Para no escribirlos a mano, pulsa «Rellenar los retos desde un CSV de Canvas» y elige el CSV de notas de la asignatura: lee los códigos (R1.1, R2.3, Pra…) y los puntos de cada actividad.", "El panel crea una hoja de cálculo nueva con una pestaña por aula, en la misma carpeta de Drive donde está la hoja maestra. Puedes moverla a otra carpeta cuando quieras: el panel la encuentra igualmente.", "No cambies cabeceras ni muevas columnas a mano."] },
     { t: "Cambiar la estructura", p: ["Dentro de la asignatura: «Configuración» y «Editar la estructura».", "Puedes renombrar retos, reordenarlos con las flechas, cambiar sus puntos y añadir más. Cada columna conserva sus notas.", "Un reto solo se puede eliminar si no tiene ninguna nota; un aula, si no tiene alumnado. «Con o sin prácticas» no se puede cambiar una vez creada.", "Aquí también activas que el profesorado vea las otras aulas en lectura."] },
     { t: "Planificar las fechas de los retos", p: ["En la asignatura, pestaña «Planificación». Primero el calendario del semestre: indica el primer y el último día y la fecha de cierre del curso, pulsa «Crear el calendario» y marca cada día como lectivo (L), no lectivo (N), festivo (F) o prácticas (P). Elige el tipo y haz clic en los días; con Mayúsculas + clic se marca todo un intervalo. Guárdalo.", "El calendario es uno por semestre y lo comparten todas las asignaturas: solo hay que hacerlo una vez.", "Después, «Proponer las fechas según el peso»: reparte los días lectivos entre los bloques (R1, R2…) en proporción a su peso. El peso es, por defecto, la suma de los puntos del bloque; si quieres repartir por créditos, escríbelos en la columna «Peso para repartir».", "Todos los retos de un bloque (R1.1, R1.2…) tienen las mismas fechas. La corrección vence 10 días después del cierre; la del último bloque, el día antes del cierre del curso.", "La propuesta no se guarda sola: cambia a mano las fechas que quieras y pulsa «Guardar las fechas». El profesorado las ve, pero no puede cambiarlas.", "«Descargar las fechas» te da la tabla para copiarla en Canvas. El panel no cambia las fechas de Canvas."] },
-    { t: "Profesorado y permisos", p: ["En «Profesorado y permisos» añades a cada persona con su correo y marcas las aulas de cada asignatura.", "El rol «Coordinación» lo ve y lo edita todo.", "Quitar a alguien de la lista le corta el acceso en el momento. «Cerrar todas las sesiones» obliga a todo el mundo a pedir un código nuevo."] },
+    { t: "Profesorado y permisos", p: ["En «Profesorado y permisos» añades a cada persona con su correo y marcas las aulas de cada asignatura.", "El rol «Coordinación» lo ve y lo edita todo.", "Quitar a alguien de la lista le corta el acceso en el momento. «Cerrar todas las sesiones» obliga a todo el mundo a pedir un código nuevo.", "Para el profesorado que solo hace las prácticas, marca «Solo prácticas» en la asignatura y no le marques ningún aula: podrá abrir el QR de asistencia y ver quién hay en cada turno, pero no entrará en ningún aula ni verá ninguna nota. Puedes tener tantas personas como quieras con este permiso."] },
     { t: "Alumnado", p: ["El CSV de notas de Canvas sirve para todo. A principio de semestre, cuando todavía no tiene notas, súbelo con «Añadir alumnado» en cada aula: añade solo a quien todavía no está, sin reordenar ni borrar a nadie. Más adelante, el mismo archivo con notas se sube con «Importar notas de Canvas».", "El estudiante de prueba de Canvas no se añade.", "Te avisa si un alumno nuevo ya está en otra aula de la misma asignatura, y de quién ya no aparece en el CSV (posibles bajas)."] },
     { t: "Repetidores y convalidación de prácticas", p: ["Sirve para marcar quién repite la asignatura y, si tiene prácticas, convalidarlas a quien ya las aprobó, copiándole la nota de Pra.", "Paso 1, solo para hojas antiguas: abre la hoja maestra (la hoja de cálculo donde está el panel), pestaña «Cursos anteriors», y añade una fila por cada hoja de un semestre anterior con el código de la asignatura (el mismo que en el panel, p. ej. ANAT), el curso (p. ej. 2025-2) y el ID de la hoja. El ID es el trozo largo de la dirección de la hoja, entre /d/ y /edit. La cuenta del panel tiene que poder abrir esa hoja.", "Si en aquel curso la Pra valía otros puntos, escríbelos en la cuarta columna y la nota se reescala. Si la dejas vacía, se entiende que valía lo mismo que ahora.", "Los semestres creados con el panel no hay que apuntarlos: se encuentran solos por el código de la asignatura, estén archivados o no.", "Paso 2: en la asignatura, «Configuración» y «Comprobar repetidores». Primero ves qué se ha podido leer de cada semestre (cuántos alumnos, de qué pestañas, si hay columna de prácticas). Si una hoja no se abre o sale con 0 alumnos, revisa el ID o los permisos antes de continuar.", "Se reconocen las hojas antiguas y las nuevas: el alumno se busca por «SIS Login ID» o «ID Login» y, si los hay, por «SIS User ID» o «ID SIS». La nota de prácticas se lee de la columna «Pra» o de una cabecera que contenga «pràctiques».", "Resultados: «Repetidor» (aparece en un semestre anterior, sin prácticas aprobadas), «Repetidor, convalida prácticas» (aprobó la Pra, con la mitad de los puntos o más, en el semestre más reciente en que aparece) y «Repetidor, decídelo a mano» (la aprobó en un semestre más antiguo pero en el más reciente no, o este semestre ya tiene otra nota de Pra).", "Paso 3: «Aplicar a todas las aulas». Escribe «Si» o «No» en Repetidor, y a quien convalida le pone «Si» en Convalida y la nota en Pra. Los casos «decídelo a mano» quedan como repetidores y la convalidación la pones tú en el cuaderno.", "Nunca se cambia un «Si» puesto a mano ni se pisa una nota de Pra de este semestre. Puedes volver a ejecutarlo cuando lleguen matrículas nuevas: solo escribe lo que falta."] },
     { t: "Turnos de prácticas: configurarlos y gestionarlos", p: ["En la asignatura, pestaña «Turnos». Pon la fecha y la hora de apertura y de cierre de la inscripción y añade los turnos: día, hora de inicio y de final, idioma y plazas. Pulsa «Guardar los turnos y las fechas».", "El idioma decide quién puede apuntarse: a un turno en catalán solo el alumnado de las aulas que empiezan por CAT; a un turno en castellano puede apuntarse todo el mundo, también el alumnado de las aulas CAT.", "Copia el enlace del formulario y pásalo al alumnado. El alumno escribe su nombre, lo elige de la lista y escribe su correo de la UOC (deben coincidir, como en el QR). Ve los turnos a los que puede apuntarse (el alumnado de las aulas CAST, solo los de castellano) con las plazas libres, y puede cambiar de turno hasta el cierre. Quien tiene las prácticas convalidadas no puede apuntarse.", "Antes de la apertura el formulario muestra los turnos pero no deja apuntarse; después del cierre, tampoco.", "En «Alumnado por turno» puedes mover a cualquier alumno con el desplegable, o dejarlo sin turno. Hecho a mano no hay límite de plazas ni de idioma: el contador del turno sale en rojo si supera las plazas.", "No se puede eliminar un turno que tiene alumnado apuntado: muévelo antes. Cambiar el día o la hora de un turno sí se puede, y se actualiza en todas partes.", "«Descargar la lista» baja un archivo para Excel con el turno de cada alumno, los que no tienen y los convalidados.", "El turno de cada alumno sale en la columna «Torn pràctiques» de su aula. Si alguien firma la asistencia con el QR fuera de su turno (otro día, o más de una hora antes o media hora después de su horario) o sin tener turno, se le deja firmar, ve un aviso en el móvil y en la columna «Avís torn» queda apuntado cuándo ha firmado y cuál era su turno.", "Los datos se guardan en tres pestañas de la hoja maestra: «Torns pràctiques», «Torns (dates inscripció)» e «Inscripcions pràctiques»."] },
@@ -3361,7 +3902,10 @@ var ES = {
 "Aproven l'assignatura": "Aprueban la asignatura",
 "Matrícules d'honor validades": "Matrículas de honor validadas",
 "Carregant el professorat…": "Cargando el profesorado…",
-"Cada persona entra amb el seu correu i un codi. El professorat posa notes a les aules marcades; coordinació ho veu i ho edita tot. ": "Cada persona entra con su correo y un código. El profesorado pone notas en las aulas marcadas; coordinación lo ve y lo edita todo. ",
+"Cada persona entra amb el seu correu i un codi. El professorat posa notes a les aules marcades; coordinació ho veu i ho edita tot. Qui només porta les pràctiques es marca amb «Només pràctiques»: obre el QR d'assistència i veu els torns, però no entra a cap aula ni veu cap nota. ": "Cada persona entra con su correo y un código. El profesorado pone notas en las aulas marcadas; coordinación lo ve y lo edita todo. Quien solo lleva las prácticas se marca con «Solo prácticas»: abre el QR de asistencia y ve los turnos, pero no entra en ningún aula ni ve ninguna nota. ",
+"assistència i torns de pràctiques": "asistencia y turnos de prácticas",
+"Només pràctiques (QR i torns, sense notes)": "Solo prácticas (QR y turnos, sin notas)",
+"Pot obrir el QR d'assistència i veure els torns, sense entrar a cap aula ni veure cap nota": "Puede abrir el QR de asistencia y ver los turnos, sin entrar en ningún aula ni ver ninguna nota",
 " sempre és coordinació. Si algú ha de veure les altres aules en lectura, activa-ho a la configuració de l'assignatura.": " siempre es coordinación. Si alguien tiene que ver las otras aulas en lectura, actívalo en la configuración de la asignatura.",
 "Correu": "Correo",
 "Nom": "Nombre",
@@ -3755,7 +4299,163 @@ var ES = {
 "Mira el formulari com el veu l'alumnat": "Ver el formulario como lo ve el alumnado",
 "Demostració: prova amb «": "Demostración: prueba con «",
 "» i el correu ": "» y el correo ",
-"Torna al panell": "Volver al panel"
+"Torna al panell": "Volver al panel",
+"Docent només de pràctiques (QR i torns)": "Docente solo de prácticas (QR y turnos)",
+"Importa dades d'un full antic": "Importar datos de una hoja antigua",
+"Porta a aquesta assignatura l'assistència, les notes, les convalidacions i la resta de dades d'un full fet amb l'script antic. No toca el full antic.": "Trae a esta asignatura la asistencia, las notas, las convalidaciones y el resto de datos de una hoja hecha con el script antiguo. No toca la hoja antigua.",
+"Importa un full antic": "Importar una hoja antigua",
+"Importa un full antic a ": "Importar una hoja antigua en ",
+"Enllaç del full antic": "Enlace de la hoja antigua",
+"Enganxa l'enllaç del full de seguiment fet amb l'script antic. Primer veuràs què s'importaria, sense canviar res.": "Pega el enlace de la hoja de seguimiento hecha con el script antiguo. Primero verás qué se importaría, sin cambiar nada.",
+"Importa l'alumnat per ID Login, només a les aules que tinguin el mateix nom. Abans cal haver importat el CSV del campus al full nou.": "Importa al alumnado por ID Login, solo en las aulas que tengan el mismo nombre. Antes hay que haber importado el CSV del campus en la hoja nueva.",
+"Mira què s'importaria": "Ver qué se importaría",
+"Enganxa l'enllaç del full antic.": "Pega el enlace de la hoja antigua.",
+"Llegint el full antic…": "Leyendo la hoja antigua…",
+"Full antic: ": "Hoja antigua: ",
+"Importat: ": "Importado: ",
+"firma d'assistència": "firma de asistencia",
+"firmes d'assistència": "firmas de asistencia",
+"sessió": "sesión",
+"sessions": "sesiones",
+" i ": " y ",
+"curs anterior": "curso anterior",
+"cursos anteriors": "cursos anteriores",
+"Alumnat aparellat": "Alumnado emparejado",
+"Només al full antic": "Solo en la hoja antigua",
+"Només al full nou": "Solo en la hoja nueva",
+"Cel·les omplertes": "Celdas rellenadas",
+"Cel·les que s'ompliran": "Celdas que se rellenarán",
+"Ja iguals": "Ya iguales",
+"Conflictes": "Conflictos",
+"persona del full antic no surt": "persona de la hoja antigua no aparece",
+"persones del full antic no surten": "personas de la hoja antigua no aparecen",
+" al full nou. No se'n copia res; importa abans el CSV del campus.": " en la hoja nueva. No se copia nada de ellas; importa antes el CSV del campus.",
+": l'activitat ": ": la actividad ",
+" del full antic té ": " de la hoja antigua tiene ",
+" però no existeix al full nou. No es copia; afegeix-la a l'estructura si la necessites.": " pero no existe en la hoja nueva. No se copia; añádela a la estructura si la necesitas.",
+"firma nova": "firma nueva",
+"firmes noves": "firmas nuevas",
+" del registre amb QR, ": " del registro con QR, ",
+"sessió nova": "sesión nueva",
+"sessions noves": "sesiones nuevas",
+" del resum i ": " del resumen y ",
+"curs anterior nou": "curso anterior nuevo",
+"cursos anteriors nous": "cursos anteriores nuevos",
+". Ja hi eren: ": ". Ya estaban: ",
+"conflicte": "conflicto",
+"conflictes": "conflictos",
+"El full nou ja té un valor diferent. Per defecte no es toca.": "La hoja nueva ya tiene un valor distinto. Por defecto no se toca.",
+"Full antic": "Hoja antigua",
+"Es mostren els primers ": "Se muestran los primeros ",
+" Sobreescriu els valors que ja hi ha amb els del full antic": " Sobrescribir los valores que ya hay con los de la hoja antigua",
+"Importa-ho": "Importarlo",
+"Important…": "Importando…",
+"Se sobreescriuran ": "Se sobrescribirán ",
+"cel·la": "celda",
+"cel·les": "celdas",
+" del full nou. Els valors anteriors quedaran al registre de canvis. Continuar?": " de la hoja nueva. Los valores anteriores quedarán en el registro de cambios. ¿Continuar?",
+"Millor fer-ho quan no hi hagi cap sessió de QR oberta.": "Mejor hacerlo cuando no haya ninguna sesión de QR abierta.",
+"El títol d'aquest full no menciona l'assignatura. Comprova que sigui el full antic correcte.": "El título de esta hoja no menciona la asignatura. Comprueba que sea la hoja antigua correcta.",
+"cel·la sobreescrita": "celda sobrescrita",
+"cel·les sobreescrites": "celdas sobrescritas",
+": la columna ": ": la columna ",
+"valor": "valor",
+"valors": "valores",
+" però no existeix al full nou. No es copia.": " pero no existe en la hoja nueva. No se copia.",
+"cel·la del full nou té una fórmula": "celda de la hoja nueva tiene una fórmula",
+"cel·les del full nou tenen una fórmula": "celdas de la hoja nueva tienen una fórmula",
+": no es toquen.": ": no se tocan.",
+"valor no vàlid": "valor no válido",
+"valors no vàlids": "valores no válidos",
+"No encaixen amb la columna del full nou (per exemple, una nota per sobre dels punts de l'activitat). No s'escriuen.": "No encajan con la columna de la hoja nueva (por ejemplo, una nota por encima de los puntos de la actividad). No se escriben.",
+"Semestre nou": "Semestre nuevo",
+"Crea l'assignatura d'un altre semestre amb la mateixa estructura, sense alumnat ni notes.": "Crea la asignatura de otro semestre con la misma estructura, sin alumnado ni notas.",
+"Copia l'estructura a un semestre nou": "Copiar la estructura a un semestre nuevo",
+"Copia l'estructura de ": "Copiar la estructura de ",
+"Es crea una assignatura nova, amb el seu full de càlcul, amb el mateix nom, codis, grau, pràctiques, activitats i punts, aules i visibilitat entre aules.": "Se crea una asignatura nueva, con su hoja de cálculo, con el mismo nombre, códigos, grado, prácticas, actividades y puntos, aulas y visibilidad entre aulas.",
+"No es copia l'alumnat, les notes, l'assistència, els torns, les dates dels reptes ni el professorat i els permisos. L'assignatura d'origen no canvia.": "No se copia el alumnado, las notas, la asistencia, los turnos, las fechas de los retos ni el profesorado y los permisos. La asignatura de origen no cambia.",
+"Copia l'estructura": "Copiar la estructura",
+"Estructura copiada a ": "Estructura copiada a ",
+"El semestre ": "El semestre ",
+" encara no té calendari. Crea'l a la pestanya Planificació per poder proposar les dates dels reptes.": " todavía no tiene calendario. Créalo en la pestaña Planificación para poder proponer las fechas de los retos.",
+"Torna a llegir els fulls": "Volver a leer las hojas",
+"Dades rellegides dels fulls": "Datos releídos de las hojas",
+" Només cal si algú ha editat un full de càlcul a mà: el panell treballa amb una còpia en memòria per anar més de pressa.": " Solo hace falta si alguien ha editado una hoja de cálculo a mano: el panel trabaja con una copia en memoria para ir más rápido.",
+" (IC 95 %: entre ": " (IC 95 %: entre ",
+"Reptes: dificultat i lliurament": "Retos: dificultad y entrega",
+"Nota mitjana de cada repte en percentatge dels seus punts (entre qui té nota numèrica) i percentatge de lliurament entre l'alumnat actiu (qui ha lliurat algun repte): notes / (notes + NP). Les cel·les buides, per corregir, no compten.": "Nota media de cada reto en porcentaje de sus puntos (entre quien tiene nota numérica) y porcentaje de entrega entre el alumnado activo (quien ha entregado algún reto): notas / (notas + NP). Las celdas vacías, por corregir, no cuentan.",
+"sense dades": "sin datos",
+"Repte": "Reto",
+"Nota mitjana (% dels punts)": "Nota media (% de los puntos)",
+"Lliurament": "Entrega",
+"Notes": "Notas",
+"Nota mitjana més baixa": "Nota media más baja",
+"Menys lliurat": "Menos entregado",
+"per corregir": "por corregir",
+"Només veus una aula d'aquesta assignatura: no hi ha comparació entre aules.": "Solo ves un aula de esta asignatura: no hay comparación entre aulas.",
+"Comparació entre aules": "Comparación entre aulas",
+"Cada aula es compara amb la resta d'aules juntes. El punt és la mitjana i la línia, l'interval de confiança del 95 %; la línia discontínua és la mitjana de totes les aules. Es destaca (▲ ▼) quan l'interval de la diferència no inclou el 0 i l'efecte és com a mínim mitjà (|d| ≥ 0,5). Amb menys de 5 notes no es compara. És una orientació: l'alumnat d'una aula pot ser diferent i, amb moltes comparacions, alguna pot sortir per atzar.": "Cada aula se compara con el resto de aulas juntas. El punto es la media y la línea, el intervalo de confianza del 95 %; la línea discontinua es la media de todas las aulas. Se destaca (▲ ▼) cuando el intervalo de la diferencia no incluye el 0 y el efecto es como mínimo medio (|d| ≥ 0,5). Con menos de 5 notas no se compara. Es una orientación: el alumnado de un aula puede ser distinto y, con muchas comparaciones, alguna puede salir por azar.",
+" (sobre ": " (sobre ",
+"Les aules no van igual d'avançades en la correcció de: ": "Las aulas no van igual de avanzadas en la corrección de: ",
+". La Nota AC encara no és comparable i no se'n destaca cap diferència; mira la taula de reptes.": ". La Nota AC todavía no es comparable y no se destaca ninguna diferencia; mira la tabla de retos.",
+"Mitjana": "Media",
+"Diferència amb la resta": "Diferencia con el resto",
+"massa poques notes per comparar": "demasiado pocas notas para comparar",
+"Totes les aules": "Todas las aulas",
+"Nota mitjana per repte i aula (% dels punts)": "Nota media por reto y aula (% de los puntos)",
+"Com més fosc, més alta la mitjana. ▲ ▼: l'aula posa notes clarament diferents de la resta en aquell repte (mateix criteri que a dalt). Passa el ratolí per una cel·la per veure'n el detall.": "Cuanto más oscuro, más alta la media. ▲ ▼: el aula pone notas claramente distintas del resto en ese reto (mismo criterio que arriba). Pasa el ratón por una celda para ver el detalle.",
+"Totes": "Todas",
+"sense notes": "sin notas",
+"% dels punts, ": "% de los puntos, ",
+". Lliurament: ": ". Entrega: ",
+". Diferència amb la resta: ": ". Diferencia con el resto: ",
+"Per docent": "Por docente",
+"Totes les aules de cada docent juntes, comparades amb les aules dels altres. Només ho veu la coordinació.": "Todas las aulas de cada docente juntas, comparadas con las aulas de los demás. Solo lo ve la coordinación.",
+"Docent": "Docente",
+"Diferència amb la resta: ": "Diferencia con el resto: ",
+"Mitjana ": "Media ",
+", interval entre ": ", intervalo entre ",
+": nota mitjana (% dels punts)": ": nota media (% de los puntos)",
+": lliurament (%)": ": entrega (%)",
+"Carregant l'agenda…": "Cargando la agenda…",
+"avui": "hoy",
+"demà": "mañana",
+"ahir": "ayer",
+"d'aquí a ": "dentro de ",
+" dies": " días",
+"fa ": "hace ",
+"Fi de correcció": "Fin de corrección",
+"Agenda": "Agenda",
+"Agenda de lliuraments i correccions": "Agenda de entregas y correcciones",
+"Dates dels reptes de les assignatures que veus. L'avanç de la correcció compta les cel·les amb nota o NP de les teves aules.": "Fechas de los retos de las asignaturas que ves. El avance de la corrección cuenta las celdas con nota o NP de tus aulas.",
+"Afegeix-ho al meu calendari (.ics)": "Añadirlo a mi calendario (.ics)",
+"Obre el fitxer o importa'l des de Google Calendar o Outlook.": "Abre el archivo o impórtalo desde Google Calendar u Outlook.",
+"No tens cap assignatura activa amb reptes.": "No tienes ninguna asignatura activa con retos.",
+"Assignatures que es mostren": "Asignaturas que se muestran",
+"Encara no tenen dates: ": "Todavía no tienen fechas: ",
+". La coordinació les posa a la pestanya Planificació de cada assignatura.": ". La coordinación las pone en la pestaña Planificación de cada asignatura.",
+" de notes posades": " de notas puestas",
+" de notes posades (": " de notas puestas (",
+"Falten: ": "Faltan: ",
+"Correccions vençudes": "Correcciones vencidas",
+"Calia tenir-ho corregit el ": "Había que tenerlo corregido el ",
+"En correcció": "En corrección",
+"Correcció fins al ": "Corrección hasta el ",
+"Sense data de correcció.": "Sin fecha de corrección.",
+"Lliuraments oberts": "Entregas abiertas",
+"L'alumnat lliura fins al ": "El alumnado entrega hasta el ",
+"Sense data de tancament.": "Sin fecha de cierre.",
+"S'obren en les dues properes setmanes": "Se abren en las dos próximas semanas",
+"S'obre el ": "Se abre el ",
+"Ara mateix no hi ha cap repte obert ni cap correcció pendent.": "Ahora mismo no hay ningún reto abierto ni ninguna corrección pendiente.",
+"Calendari": "Calendario",
+"Totes les dates en una llista": "Todas las fechas en una lista",
+"Data": "Fecha",
+"Què": "Qué",
+"Correcció vençuda": "Corrección vencida",
+"Corregit": "Corregido",
+"Reptes i correccions": "Retos y correcciones",
+"Activitats: ": "Actividades: "
 };
 var ES_NOMS = {
 "Nom i Cognoms": "Nombre y apellidos",
@@ -3843,6 +4543,7 @@ function pintaPestanyes() {
   if (!S.assig) {
     $("curs").textContent = S.ini.titol;
     tab(L("Assignatures"), S.vista === "inici", function () { canviaVista(obreInici); });
+    if ((S.ini.assignatures || []).some(function (a) { return !a.arxivada && !a.nomesPra; })) tab(L("Agenda"), S.vista === "agenda", function () { canviaVista(obreAgenda); });
     if (S.vista === "cerca") tab(L("Cerca"), true, function () {});
     p.appendChild(el("span", { class: "sep" }));
     if (esCoord()) {
@@ -3856,6 +4557,13 @@ function pintaPestanyes() {
   var cu = codiUOCde(a, S.vista === "aula" ? S.aulaNom : "");
   $("curs").textContent = (cu ? cu + " " : "") + a.nom + ", " + a.semestre + (a.arxivada ? " (arxivada)" : "");
   tab(L("‹ Totes"), false, function () { canviaVista(obreInici); });
+  if (a.nomesPra) {
+    p.appendChild(el("span", { class: "sep" }));
+    tab(L("Torns"), S.vista === "torns", function () { canviaVista(obreTorns); });
+    tab(L("Assistència"), S.vista === "assist", function () { canviaVista(obreAssist); });
+    tab(AJUDA[S.idioma].titol, S.vista === "ajuda", function () { canviaVista(obreAjuda); });
+    return;
+  }
   a.aules.forEach(function (x) { tab(x, S.vista === "aula" && S.aulaNom === x, function () { canviaVista(function () { obreAula(x); }); }); });
   p.appendChild(el("span", { class: "sep" }));
   tab(L("Planificació"), S.vista === "plan", function () { canviaVista(obrePlanificacio); });
@@ -3873,9 +4581,22 @@ function carregant(text) { $("main").innerHTML = ""; $("main").appendChild(el("d
 
 // ================== VISTA D'AULA ==================
 function obreAula(nom) {
+  S.cauAules = S.cauAules || {};
+  if (S.aula && S.clauAula) S.cauAules[S.clauAula] = S.aula; // el que hi havia a la pantalla, amb els darrers canvis desats
   clearInterval(S.timer); S.vista = L("aula"); S.aulaNom = nom; S.aula = null; S.cerca = ""; S.filtre = "tots";
   pintaPestanyes(); carregant(L("Carregant ") + nom + "…");
-  apiA("apiAula", nom).then(function (a) { S.aula = a; pintaAula(); }).catch(function (e) { carregant(e.message); });
+  var clau = S.assig.id + "|" + nom, desada = S.cauAules[clau]; S.clauAula = clau;
+  if (desada) { S.aula = desada; pintaAula(); }
+  apiA("apiAula", nom).then(function (a) {
+    var igual = desada && JSON.stringify(a) === JSON.stringify(desada); S.cauAules[clau] = a;
+    if (S.clauAula !== clau || S.vista !== L("aula")) return;
+    if (!desada) { S.aula = a; pintaAula(); return; }
+    if (igual) return;
+    // Si en aquell moment s'està escrivint en una casella, s'espera a sortir-ne per no fer perdre el focus
+    (function aplica(n) { if (S.clauAula !== clau || S.vista !== L("aula")) return; var f = document.activeElement;
+      if (f && /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName) && $("main").contains(f) && n < 40) { setTimeout(function () { aplica(n + 1); }, 1500); return; }
+      S.aula = a; pintaAula(); })(0);
+  }).catch(function (e) { if (!desada) carregant(e.message); });
 }
 function ci(nomCol) { // índex d'una columna pel nom
   var n = norm(nomCol), cols = S.aula.columnes;
@@ -4122,7 +4843,7 @@ function desa(canvis, origen, despres) {
   var b = $("btn-desa"); b.disabled = true; b.textContent = L("Desant…");
   return apiA("apiDesa", S.aulaNom, canvis, origen).then(function (r) {
     b.disabled = false; b.textContent = L("Desa els canvis");
-    S.aula = r.aula; S.errs = {};
+    S.aula = r.aula; if (S.clauAula && S.cauAules) S.cauAules[S.clauAula] = r.aula; S.errs = {};
     var queden = {};
     r.errors.forEach(function (e) { var k = e.k + "|" + e.col; S.errs[k] = e.missatge; if (S.pend[k]) queden[k] = S.pend[k]; });
     r.conflictes.forEach(function (c) { var k = c.k + "|" + c.col; if (S.pend[k]) queden[k] = S.pend[k]; });
@@ -4163,9 +4884,9 @@ function zonaFitxer(d, fn) {
   var llegeix = function (f) {
     if (!f) return;
     var r = new FileReader();
-    r.onload = function () { fn(String(r.result), f.name); };
+    r.onload = function () { fn(textDeFitxer(r.result), f.name); };
     r.onerror = function () { d.error(new Error(L("No s'ha pogut llegir el fitxer."))); };
-    r.readAsText(f, "UTF-8");
+    r.readAsArrayBuffer(f);
   };
   input.addEventListener("change", function () { llegeix(input.files[0]); });
   zona.addEventListener("dragover", function (e) { e.preventDefault(); zona.classList.add("sobre"); });
@@ -4362,7 +5083,7 @@ function dlgAlumnat() {
       var b = d.boto(L("Afegeix ") + plural(p.nous.length, L("alumne"), L("alumnes")), function () {
         d.ocupat(L("Afegint…"));
         apiA("apiAfegeixAlumnat", S.aulaNom, text).then(function (r) {
-          S.aula = r.aula; pintaAula(); d.tanca();
+          S.aula = r.aula; if (S.clauAula && S.cauAules) S.cauAules[S.clauAula] = r.aula; pintaAula(); d.tanca();
           torrada(plural(r.afegits, L("alumne afegit"), L("alumnes afegits")) + (r.filesNoves ? " (" + plural(r.filesNoves, L("fila nova"), L("files noves")) + L(" al full).") : "."));
         }).catch(d.error);
       }, true);
@@ -4388,6 +5109,7 @@ function obreInforme() {
         el("tbody", null, dades.slice(1).map(function (f) { return el("tr", null, f.map(function (v, i) { return el("td", { class: i ? "n" : "", text: String(v), style: i ? "" : "font-weight:500" }); })); }))]);
     };
     full.appendChild(taula(taulaInforme(r)));
+    if (r.analisi) pintaAnalisi(full, r);
     full.appendChild(el("h2", { class: "sub-titol", text: L("Notes posades per repte") }));
     full.appendChild(el("p", { class: "sub", text: L("Alumnes amb nota o NP a cada repte, per aula.") }));
     var cols = r.aules.concat([r.global]);
@@ -4412,7 +5134,7 @@ function taulaInforme(r) {
   var amb = function (k) { return function (a) { return a[k] + (a.n ? " (" + pct(a[k], a.n) + ")" : ""); }; };
   var files = [fila("", function (a) { return a.nom; }), fila(L("Alumnes"), function (a) { return a.n; }), fila(L("Repetidors"), function (a) { return a.repetidors; })];
   if (r.practiques) files.push(fila(L("Pra convalidada"), function (a) { return a.convalidats; }), fila(L("Assistència a pràctiques: sí"), function (a) { return a.assistSi; }), fila(L("Assistència a pràctiques: no"), function (a) { return a.assistNo; }));
-  return files.concat([
+  files = files.concat([
     fila(L("Cap activitat lliurada (NP a tota l'AC)"), amb("senseLliurar")), fila(L("Amb algun NP a l'avaluació contínua"), amb("ambNP")),
     fila(L("Mitjana del percentatge d'activitats lliurades"), function (a) { return a.mitjaLliurament == null ? "" : fmt(100 * a.mitjaLliurament, 0) + "%"; }),
     fila(L("Nota AC inferior a 50"), amb("suspesAC")), fila(L("Suspenen l'AC sense cap NP"), amb("suspesSenseNP")), fila(L("No poden fer la PAF"), amb("noPotPAF")),
@@ -4421,6 +5143,12 @@ function taulaInforme(r) {
     fila(L("Nota AC: mínima i màxima"), function (a) { return a.minAC == null ? "" : fmt(a.minAC) + " – " + fmt(a.maxAC); }),
     fila(L("Presentats a la PAF"), function (a) { return a.presentatsPAF; }), fila(L("Nota PAF: mitjana"), function (a) { return fmt(a.mitjaPAF); }), fila(L("Nota PAF: mínima i màxima"), function (a) { return a.minPAF == null ? "" : fmt(a.minPAF) + " – " + fmt(a.maxPAF); }), fila(L("Nota PAF: desviació"), function (a) { return fmt(a.desvPAF); }),
     fila(L("Nota final: mitjana"), function (a) { return fmt(a.mitjaFinal); }), fila(L("Aproven l'assignatura"), amb("aprovats")), fila(L("Matrícules d'honor validades"), function (a) { return a.mh; })]);
+  if (r.analisi) r.analisi.reptes.forEach(function (x) {
+    var v = x.aules.concat([x.global]);
+    files.push([x.codi + L(": nota mitjana (% dels punts)")].concat(v.map(function (a) { return a.mitjana == null ? "" : fmt(a.mitjana, 1); })));
+    files.push([x.codi + L(": lliurament (%)")].concat(v.map(function (a) { return a.lliurament == null ? "" : fmt(a.lliurament, 1); })));
+  });
+  return files;
 }
 
 // ================== PROFESSORAT ==================
@@ -4432,7 +5160,7 @@ function pintaProfessorat(r) {
   var m = $("main"); m.innerHTML = "";
   var full = el("div", { class: "full" });
   full.appendChild(el("h2", { text: L("Professorat i permisos") }));
-  full.appendChild(el("p", { class: "sub", text: L("Cada persona entra amb el seu correu i un codi. El professorat posa notes a les aules marcades; coordinació ho veu i ho edita tot. ") + r.propietari + L(" sempre és coordinació. Si algú ha de veure les altres aules en lectura, activa-ho a la configuració de l'assignatura.") }));
+  full.appendChild(el("p", { class: "sub", text: L("Cada persona entra amb el seu correu i un codi. El professorat posa notes a les aules marcades; coordinació ho veu i ho edita tot. Qui només porta les pràctiques es marca amb «Només pràctiques»: obre el QR d'assistència i veu els torns, però no entra a cap aula ni veu cap nota. ") + r.propietari + L(" sempre és coordinació. Si algú ha de veure les altres aules en lectura, activa-ho a la configuració de l'assignatura.") }));
   var llistat = el("div");
   var afegeix = function (p) {
     var correu = el("input", { type: "email", value: p.email, placeholder: "usuari@uoc.edu", "aria-label": L("Correu") });
@@ -4441,7 +5169,7 @@ function pintaProfessorat(r) {
     var perm = el("div", { class: "permisos" }, r.assignatures.map(function (a) {
       var fila = el("div", { class: "perm" }, [el("span", { class: "assig", text: a.nom })].concat(a.aules.map(function (x) {
         return el("label", null, [el("input", { type: "checkbox", value: x, checked: (p.permisos[a.id] || []).some(function (y) { return norm(y) === norm(x); }) }), x]);
-      })));
+      })).concat(a.practiques ? [el("label", { class: "pra", title: L("Pot obrir el QR d'assistència i veure els torns, sense entrar a cap aula ni veure cap nota") }, [el("input", { type: "checkbox", value: L("Pràctiques"), checked: (p.permisos[a.id] || []).some(function (y) { return /^practi(qu|c)[ea]s$/.test(sensAccents(norm(y))); }) }), L("Només pràctiques (QR i torns, sense notes)")])] : []));
       fila.dataset.id = a.id; return fila;
     }));
     if (!r.assignatures.length) perm.appendChild(el("small", { text: L("Encara no hi ha assignatures.") }));
@@ -4505,7 +5233,7 @@ function buit(titol, text, extra) {
   $("peu").style.display = "none";
 }
 
-function desaToken(t) { S.token = t || ""; try { if (t) localStorage.setItem("qndemo_token", t); else localStorage.removeItem("qndemo_token"); } catch (e) { /* sense emmagatzematge: la sessió dura fins que es tanca la pestanya */ } }
+function desaToken(t) { S.cauAules = {}; S.clauAula = ""; S.token = t || ""; try { if (t) localStorage.setItem("qndemo_token", t); else localStorage.removeItem("qndemo_token"); } catch (e) { /* sense emmagatzematge: la sessió dura fins que es tanca la pestanya */ } }
 
 function carregaSessio(despres) {
   return crida("apiSessio", [tok()]).then(function (r) {
@@ -4562,6 +5290,7 @@ function obreAssig(id, aula, k) {
   S.assig = trobaAssig(id);
   if (!S.assig) { obreInici(); return; }
   S.ressalta = k || "";
+  if (S.assig.nomesPra) { obreAssist(); return; } // només porta les pràctiques: sense aules ni notes
   obreAula(aula && S.assig.aules.indexOf(aula) !== -1 ? aula : S.assig.aules[0]);
 }
 
@@ -4586,12 +5315,14 @@ function obreInici() {
   });
   if (arx.length) full.appendChild(el("details", null, [el("summary", { text: L("Semestres arxivats (") + arx.length + ")" }),
     el("div", { class: "targetes" }, arx.map(targeta))]));
+  if (esCoord() && S.ini.assignatures.length) full.appendChild(el("p", { class: "sub", style: "margin-top:22px" }, [el("button", { class: "boto pla", text: L("Torna a llegir els fulls"), onclick: function () { api("apiRefrescaDades").then(function () { S.cauAules = {}; torrada(L("Dades rellegides dels fulls")); inicia(); }).catch(function (e) { torrada(e.message, true); }); } }),
+    L(" Només cal si algú ha editat un full de càlcul a mà: el panell treballa amb una còpia en memòria per anar més de pressa.")]));
   m.appendChild(full);
 }
 
 function targeta(a) {
   var r = a.resum, fills = [el("h4", { text: a.nom }),
-    el("p", { class: "meta", text: (codiUOCde(a, "") ? codiUOCde(a, "") + ", " : "") + a.semestre + ", " + plural(a.aules.length, L("aula"), L("aules")) + (a.practiques ? L(", amb pràctiques") : L(", sense pràctiques")) })];
+    el("p", { class: "meta", text: (codiUOCde(a, "") ? codiUOCde(a, "") + ", " : "") + a.semestre + ", " + (a.nomesPra ? L("assistència i torns de pràctiques") : plural(a.aules.length, L("aula"), L("aules")) + (a.practiques ? L(", amb pràctiques") : L(", sense pràctiques"))) })];
   if (a.error) fills.push(el("p", { class: "avis mal", text: a.error }));
   if (r) {
     fills.push(el("div", { class: "avanc", role: "img", "aria-label": Math.round(r.corregit * 100) + L("% de notes posades") }, [el("i", { style: "width:" + Math.round(r.corregit * 100) + "%" })]));
@@ -4658,7 +5389,7 @@ function dlgAssignatura(a) {
     var lector = new FileReader();
     lector.onload = function () {
       d.ocupat(L("Llegint el CSV…"));
-      api("apiEstructuraCsv", String(lector.result)).then(function (r) {
+      api("apiEstructuraCsv", textDeFitxer(lector.result)).then(function (r) {
         d.ocupat("");
         if (!r.activitats.length) { d.error(new Error(L("No he trobat cap repte amb punts en aquest CSV."))); return; }
         cos.innerHTML = ""; pra.checked = r.practiques;
@@ -4670,7 +5401,7 @@ function dlgAssignatura(a) {
           (r.codiUOC && codiUOC.value.trim() !== r.codiUOC && codiUOCes.value.trim() !== r.codiUOC ? L(" Aquest CSV és del codi ") + r.codiUOC + L(": escriu-lo al camp del català o del castellà, segons de quina aula sigui.") : "");
       }).catch(d.error);
     };
-    lector.readAsText(f, "UTF-8"); fitxer.value = "";
+    lector.readAsArrayBuffer(f); fitxer.value = "";
   });
   var botons = [el("button", { class: "boto", text: L("Afegeix una activitat"), onclick: function () { cos.appendChild(filaAct({ codi: "", punts: "" }, false)); } })];
   if (!a) botons.push(el("button", { class: "boto", style: "margin-left:8px", text: L("Omple els reptes des d'un CSV de Canvas"), onclick: function () { fitxer.click(); } }), fitxer);
@@ -4710,6 +5441,7 @@ function obreConfig() {
   if (!a.arxivada) {
     accio("Estructura", L("Reptes, punts, aules i visibilitat entre aules."), L("Edita l'estructura"), function () { dlgAssignatura(a); });
     accio(L("Repetidors i convalidació de pràctiques"), L("Compara l'alumnat amb els semestres anteriors d'aquesta assignatura i et mostra què canviaria abans d'aplicar-ho."), L("Comprova repetidors"), dlgRepetidors);
+    accio(L("Importa dades d'un full antic"), L("Porta a aquesta assignatura l'assistència, les notes, les convalidacions i la resta de dades d'un full fet amb l'script antic. No toca el full antic."), L("Importa un full antic"), dlgImportaAntic);
     accio(L("Tancament del semestre"), L("Deixa l'assignatura en només lectura. Continua servint per trobar repetidors els semestres següents."), L("Arxiva el semestre"), function () {
       if (!confirm(L("Arxivar ") + a.nom + " " + a.semestre + L("? Ningú hi podrà canviar notes fins que la reactivis."))) return;
       api("apiArxiva", a.id, true).then(function () { torrada(L("Assignatura arxivada.")); carregaSessio(obreInici); }).catch(function (e) { torrada(e.message, true); });
@@ -4719,8 +5451,48 @@ function obreConfig() {
       api("apiArxiva", a.id, false).then(function () { torrada(L("Assignatura reactivada.")); carregaSessio(function () { S.assig = trobaAssig(a.id); obreConfig(); }); }).catch(function (e) { torrada(e.message, true); });
     });
   }
+  // Fora del bloc anterior: també es pot copiar una assignatura arxivada (el cas habitual és partir de la del semestre passat).
+  accio(L("Semestre nou"), L("Crea l'assignatura d'un altre semestre amb la mateixa estructura, sense alumnat ni notes."), L("Copia l'estructura a un semestre nou"), function () { dlgCopiaEstructura(a); });
   if (a.url) full.appendChild(el("p", { style: "margin-top:16px" }, [el("a", { href: a.url, target: "_blank", rel: "noopener", text: L("Obre el full de càlcul d'aquesta assignatura") })]));
   m.appendChild(full);
+}
+
+function semestreSeguent(a) {
+  var m = /^(\d{4})-([12])$/.exec(a.semestre || ""); if (!m) return "";
+  var any = +m[1], s = +m[2];
+  for (var i = 0; i < 6; i++) {
+    if (s === 1) s = 2; else { s = 1; any++; }
+    var sem = any + "-" + s;
+    if (!trobaAssig(a.codi + "-" + sem)) return sem;
+  }
+  return "";
+}
+
+function dlgCopiaEstructura(a) {
+  var d = dialeg(L("Copia l'estructura de ") + a.nom);
+  var sem = el("input", { type: "text", value: semestreSeguent(a), placeholder: "2027-1", maxlength: "6", "aria-label": L("Semestre nou") });
+  d.cos.appendChild(el("p", { text: L("Es crea una assignatura nova, amb el seu full de càlcul, amb el mateix nom, codis, grau, pràctiques, activitats i punts, aules i visibilitat entre aules.") }));
+  d.cos.appendChild(el("p", { text: L("No es copia l'alumnat, les notes, l'assistència, els torns, les dates dels reptes ni el professorat i els permisos. L'assignatura d'origen no canvia.") }));
+  d.cos.appendChild(el("div", { class: "camp" }, [el("label", { text: L("Semestre nou") }), sem, el("small", { text: L("Format 2026-2.") })]));
+  var copia = function () {
+    [].forEach.call(d.cos.querySelectorAll(".avis.mal"), function (x) { x.remove(); }); // només l'últim error
+    d.ocupat(L("Creant el full de càlcul…"));
+    api("apiCopiaEstructura", a.id, sem.value).then(function (r) {
+      d.tanca();
+      torrada(L("Estructura copiada a ") + r.id + "." + (r.avisos.length ? " " + r.avisos.join(" ") : ""), r.avisos.length > 0);
+      carregaSessio(function () {
+        S.assig = trobaAssig(r.id);
+        if (!S.assig) { obreInici(); return; }
+        obreConfig();
+        var full = document.querySelector("#main .full");
+        if (r.senseCalendari && full) full.insertBefore(el("p", { class: "avis mal", text: L("El semestre ") + S.assig.semestre + L(" encara no té calendari. Crea'l a la pestanya Planificació per poder proposar les dates dels reptes.") }), full.children[1] || null);
+      });
+    }).catch(d.error);
+  };
+  sem.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); copia(); } });
+  d.boto(L("Cancel·la"), d.tanca);
+  d.boto(L("Copia l'estructura"), copia, true);
+  sem.focus();
 }
 
 function dlgRepetidors() {
@@ -4749,6 +5521,74 @@ function dlgRepetidors() {
     if (r.aplicat) { d.cos.insertBefore(el("p", { class: "avis be", text: L("Aplicat: ") + plural(r.escrits, L("cel·la escrita"), L("cel·les escrites")) + "." }), d.cos.firstChild); d.boto(L("Tanca"), d.tanca, true); return; }
     d.boto(L("Cancel·la"), d.tanca);
     d.boto(L("Aplica-ho a totes les aules"), function () { d.ocupat(L("Aplicant…")); apiA("apiRepetidors", true).then(pinta).catch(d.error); }, true);
+  }
+}
+
+function dlgImportaAntic() {
+  var d = dialeg(L("Importa un full antic a ") + S.assig.nom);
+  var enllac = el("input", { type: "text", placeholder: "https://docs.google.com/spreadsheets/d/…", "aria-label": L("Enllaç del full antic"), style: "width:100%" });
+  var sobre = el("input", { type: "checkbox" });
+  var enllacText = "";
+  if (window.DEMO && window.DEMO.idAntic && S.assig.codi === "ANAT") enllac.value = window.DEMO.idAntic; // a la demostració, un full antic fictici
+  enllac.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); enllacText = enllac.value; previsualitza(); } });
+  var error = function (e) { var v = d.cos.querySelector(".err-imp"); if (v) v.remove(); d.error(e); if (d.cos.firstChild) d.cos.firstChild.classList.add("err-imp"); };
+  inici();
+  function inici() {
+    d.neteja();
+    d.cos.appendChild(el("p", { text: L("Enganxa l'enllaç del full de seguiment fet amb l'script antic. Primer veuràs què s'importaria, sense canviar res.") }));
+    d.cos.appendChild(el("p", { text: L("Importa l'alumnat per ID Login, només a les aules que tinguin el mateix nom. Abans cal haver importat el CSV del campus al full nou.") }));
+    d.cos.appendChild(el("p", { text: L("Millor fer-ho quan no hi hagi cap sessió de QR oberta.") }));
+    d.cos.appendChild(enllac);
+    d.boto(L("Cancel·la"), d.tanca);
+    d.boto(L("Mira què s'importaria"), function () { enllacText = enllac.value; previsualitza(); }, true);
+  }
+  function previsualitza() {
+    if (!enllacText.trim()) { error(new Error(L("Enganxa l'enllaç del full antic."))); return; }
+    d.ocupat(L("Llegint el full antic…"));
+    apiA("apiImportaAntic", enllacText, false, false).then(pinta).catch(error);
+  }
+  function avis(text, mal) { d.cos.appendChild(el("p", { class: "avis" + (mal ? " mal" : ""), style: "margin-top:8px", text: text })); }
+  function pinta(r) {
+    d.neteja();
+    d.cos.appendChild(el("p", { style: "font-weight:600", text: L("Full antic: ") + r.titol }));
+    if (!r.titolCoincideix) avis(L("El títol d'aquest full no menciona l'assignatura. Comprova que sigui el full antic correcte."), true);
+    if (r.aplicat) d.cos.appendChild(el("p", { class: "avis be", text: L("Importat: ") + plural(r.escrits, L("cel·la escrita"), L("cel·les escrites")) + ", " + plural(r.assist.noves, L("firma d'assistència"), L("firmes d'assistència")) + ", " + plural(r.resum.noves, L("sessió"), L("sessions")) + L(" i ") + plural(r.anteriors.noves, L("curs anterior"), L("cursos anteriors")) + "." + (r.sobrescrites ? " " + plural(r.sobrescrites, L("cel·la sobreescrita"), L("cel·les sobreescrites")) + "." : "") }));
+    d.cos.appendChild(el("table", { class: "t" }, [el("thead", null, [el("tr", null, ["Aula", L("Alumnat aparellat"), L("Només al full antic"), L("Només al full nou"), r.aplicat ? L("Cel·les omplertes") : L("Cel·les que s'ompliran"), L("Ja iguals"), L("Conflictes")].map(function (h) { return el("th", { text: h }); }))]),
+      el("tbody", null, r.aules.map(function (x) {
+        return el("tr", null, [el("td", { text: x.aula }), el("td", { class: "n", text: x.trobada ? String(x.parelles) : "—" }), el("td", { class: "n", text: x.trobada ? String(x.nomesAntic) : "—" }), el("td", { class: "n", text: x.trobada ? String(x.nomesNou) : "—" }),
+          el("td", { class: "n", text: String(x.omplerts) }), el("td", { class: "n", text: String(x.iguals) }), el("td", { class: "n" + (x.conflictes ? " sobre-escriu" : ""), text: String(x.conflictes) })]);
+      }))]));
+    r.aules.forEach(function (x) {
+      if (x.trobada && x.nomesAntic) avis(x.aula + ": " + plural(x.nomesAntic, L("persona del full antic no surt"), L("persones del full antic no surten")) + L(" al full nou. No se'n copia res; importa abans el CSV del campus."), true);
+    });
+    r.avisos.forEach(function (t) { avis(t, true); });
+    r.activitatsSobrants.forEach(function (x) { avis(x.aula + L(": l'activitat ") + x.codi + L(" del full antic té ") + plural(x.notes, L("nota"), L("notes")) + L(" però no existeix al full nou. No es copia; afegeix-la a l'estructura si la necessites."), true); });
+    r.columnesPerdudes.forEach(function (x) { avis(x.aula + L(": la columna ") + Lc(x.columna) + L(" del full antic té ") + plural(x.notes, L("valor"), L("valors")) + L(" però no existeix al full nou. No es copia."), true); });
+    if (r.formules) avis(plural(r.formules, L("cel·la del full nou té una fórmula"), L("cel·les del full nou tenen una fórmula")) + L(": no es toquen."), true);
+    d.cos.appendChild(el("h3", { text: L("Assistència a pràctiques") }));
+    d.cos.appendChild(el("p", { text: plural(r.assist.noves, L("firma nova"), L("firmes noves")) + L(" del registre amb QR, ") + plural(r.resum.noves, L("sessió nova"), L("sessions noves")) + L(" del resum i ") + plural(r.anteriors.noves, L("curs anterior nou"), L("cursos anteriors nous")) + L(". Ja hi eren: ") + (r.assist.jaHi + r.resum.jaHi + r.anteriors.jaHi) + "." }));
+    if (r.totalNoValids) {
+      d.cos.appendChild(el("h3", { text: plural(r.totalNoValids, L("valor no vàlid"), L("valors no vàlids")) }));
+      d.cos.appendChild(el("p", { text: L("No encaixen amb la columna del full nou (per exemple, una nota per sobre dels punts de l'activitat). No s'escriuen.") }));
+      d.cos.appendChild(el("table", { class: "t" }, [el("thead", null, [el("tr", null, ["Aula", L("Alumne"), L("Columna"), L("Full antic")].map(function (h) { return el("th", { text: h }); }))]),
+        el("tbody", null, r.noValids.map(function (f) { return el("tr", null, [el("td", { text: f.aula }), el("td", { text: f.nom }), el("td", { text: Lc(f.camp) }), el("td", { text: f.valor })]); }))]));
+      if (r.totalNoValids > r.noValids.length) d.cos.appendChild(el("p", { text: L("Es mostren els primers ") + r.noValids.length + "." }));
+    }
+    if (r.totalConflictes) {
+      d.cos.appendChild(el("h3", { text: plural(r.totalConflictes, L("conflicte"), L("conflictes")) }));
+      if (!r.aplicat) d.cos.appendChild(el("p", { text: L("El full nou ja té un valor diferent. Per defecte no es toca.") }));
+      d.cos.appendChild(el("table", { class: "t" }, [el("thead", null, [el("tr", null, ["Aula", L("Alumne"), L("Columna"), L("Ara"), L("Full antic")].map(function (h) { return el("th", { text: h }); }))]),
+        el("tbody", null, r.conflictes.map(function (f) { return el("tr", null, [el("td", { text: f.aula }), el("td", { text: f.nom }), el("td", { text: Lc(f.camp) }), el("td", { text: f.actual }), el("td", { text: f.antic })]); }))]));
+      if (r.totalConflictes > r.conflictes.length) d.cos.appendChild(el("p", { text: L("Es mostren els primers ") + r.conflictes.length + "." }));
+    }
+    if (r.aplicat) { d.boto(L("Tanca"), d.tanca, true); return; }
+    if (r.totalConflictes) d.cos.appendChild(el("label", { style: "display:block;margin-top:10px" }, [sobre, L(" Sobreescriu els valors que ja hi ha amb els del full antic")]));
+    d.boto(L("Cancel·la"), d.tanca);
+    d.boto(L("Importa-ho"), function () {
+      if (sobre.checked && !confirm(L("Se sobreescriuran ") + plural(r.totalConflictes, L("cel·la"), L("cel·les")) + L(" del full nou. Els valors anteriors quedaran al registre de canvis. Continuar?"))) return;
+      d.ocupat(L("Important…"));
+      apiA("apiImportaAntic", enllacText, true, !!sobre.checked, r.totalConflictes).then(pinta).catch(error);
+    }, true);
   }
 }
 
@@ -5050,9 +5890,280 @@ function canviaIdioma(id) {
     else if (v === "torns" && S.assig) obreTorns();
     else if (v === "prof") obreProfessorat();
     else if (v === "mh") obreMH();
+    else if (v === "agenda") obreAgenda();
     else if (v === "ajuda") obreAjuda();
     else obreInici();
   });
+}
+
+function nomAulaDocent(an, i, nom) { var d = an.docents && an.docents[i]; return d && d.length ? nom + " (" + d.join(", ") + ")" : nom; }
+
+function signe(v, dec) { return v == null ? "" : (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), dec == null ? 1 : dec); }
+
+function marcaDif(c) { return c && c.destaca ? (c.dif > 0 ? "▲ " : "▼ ") : ""; }
+
+function textCompara(c, unitat) {
+  if (!c) return "";
+  return signe(c.dif) + unitat + L(" (IC 95 %: entre ") + signe(c.lo) + L(" i ") + signe(c.hi) + "; d = " + (c.d == null ? "–" : signe(c.d, 2)) + ")";
+}
+
+function pintaAnalisi(full, r) {
+  var an = r.analisi, multi = r.aules.length > 1;
+  // ----- Reptes
+  full.appendChild(el("h2", { class: "sub-titol", text: L("Reptes: dificultat i lliurament") }));
+  full.appendChild(el("p", { class: "sub", style: "max-width:85ch", text: L("Nota mitjana de cada repte en percentatge dels seus punts (entre qui té nota numèrica) i percentatge de lliurament entre l'alumnat actiu (qui ha lliurat algun repte): notes / (notes + NP). Les cel·les buides, per corregir, no compten.") }));
+  var barra = function (v, color) {
+    return el("div", { class: "barra-h", role: "img", "aria-label": v == null ? L("sense dades") : fmt(v, 0) + "%" }, [el("i", { style: "width:" + (v == null ? 0 : Math.max(0, Math.min(100, v))) + "%;background:" + color })]);
+  };
+  full.appendChild(el("table", { class: "t reptes-graf" }, [
+    el("thead", null, [el("tr", null, [el("th", { text: L("Repte") }), el("th", { class: "n", text: L("Punts") }), el("th", { text: L("Nota mitjana (% dels punts)") }), el("th", { text: L("Lliurament") }), el("th", { class: "n", text: L("Notes") }), el("th", { text: "" })])]),
+    el("tbody", null, an.reptes.map(function (x) {
+      var g = x.global, xips = [];
+      if (x.codi === an.dificil) xips.push(el("span", { class: "xip no", text: L("Nota mitjana més baixa") }));
+      if (x.codi === an.pocLliurat) xips.push(el("span", { class: "xip np", text: L("Menys lliurat") }));
+      if (g.pendents) xips.push(el("span", { class: "sub", text: plural(g.pendents, L("per corregir"), L("per corregir")) }));
+      return el("tr", null, [el("td", { text: x.codi, style: "font-weight:600" }), el("td", { class: "n", text: fmt(x.punts, 0) }),
+        el("td", null, [el("div", { class: "barra-fila" }, [barra(g.mitjana, "var(--ink)"), el("span", { text: g.mitjana == null ? "–" : fmt(g.mitjana, 0) + "%" })])]),
+        el("td", null, [el("div", { class: "barra-fila" }, [barra(g.lliurament, "var(--ink-2)"), el("span", { text: g.lliurament == null ? "–" : fmt(g.lliurament, 0) + "%" })])]),
+        el("td", { class: "n", text: String(g.n) }), el("td", null, xips)]);
+    }))]));
+
+  // ----- Aules
+  if (!multi) {
+    full.appendChild(el("p", { class: "sub", style: "margin-top:14px", text: L("Només veus una aula d'aquesta assignatura: no hi ha comparació entre aules.") }));
+    return;
+  }
+  full.appendChild(el("h2", { class: "sub-titol", text: L("Comparació entre aules") }));
+  full.appendChild(el("p", { class: "sub", style: "max-width:85ch", text: L("Cada aula es compara amb la resta d'aules juntes. El punt és la mitjana i la línia, l'interval de confiança del 95 %; la línia discontínua és la mitjana de totes les aules. Es destaca (▲ ▼) quan l'interval de la diferència no inclou el 0 i l'efecte és com a mínim mitjà (|d| ≥ 0,5). Amb menys de 5 notes no es compara. És una orientació: l'alumnat d'una aula pot ser diferent i, amb moltes comparacions, alguna pot sortir per atzar.") }));
+  an.mesures.forEach(function (ms) {
+    if (!ms.global.n) return;
+    full.appendChild(el("h3", { text: ms.nom + L(" (sobre ") + ms.escala + ")" }));
+    if (ms.correccioDesigual) full.appendChild(el("p", { class: "avis", text: L("Les aules no van igual d'avançades en la correcció de: ") + ms.correccioDesigual.join(", ") + L(". La Nota AC encara no és comparable i no se'n destaca cap diferència; mira la taula de reptes.") }));
+    full.appendChild(el("table", { class: "t punts-ic" }, [
+      el("thead", null, [el("tr", null, [el("th", { text: "Aula" }), el("th", { class: "n", text: L("Notes") }), el("th", { class: "n", text: L("Mitjana") }), el("th", { text: "" }), el("th", { text: L("Diferència amb la resta") })])]),
+      el("tbody", null, ms.aules.map(function (x, i) {
+        return el("tr", { class: x.compara && x.compara.destaca ? "destaca" : "" }, [el("td", { text: nomAulaDocent(an, i, x.nom), style: "font-weight:500" }), el("td", { class: "n", text: String(x.n) }),
+          el("td", { class: "n", text: x.mitjana == null ? "–" : fmt(x.mitjana, 1) }), el("td", { class: "graf" }, [puntIC(x, ms)]),
+          el("td", { text: x.compara ? marcaDif(x.compara) + textCompara(x.compara, "") : (x.n ? L("massa poques notes per comparar") : "") })]);
+      }).concat([el("tr", { class: "total" }, [el("td", { text: L("Totes les aules") }), el("td", { class: "n", text: String(ms.global.n) }), el("td", { class: "n", text: fmt(ms.global.mitjana, 1) }), el("td", { class: "graf" }, [puntIC(ms.global, ms)]), el("td")])]))]));
+  });
+
+  // ----- Mapa de calor: reptes x aules
+  full.appendChild(el("h3", { text: L("Nota mitjana per repte i aula (% dels punts)") }));
+  full.appendChild(el("p", { class: "sub", style: "max-width:85ch", text: L("Com més fosc, més alta la mitjana. ▲ ▼: l'aula posa notes clarament diferents de la resta en aquell repte (mateix criteri que a dalt). Passa el ratolí per una cel·la per veure'n el detall.") }));
+  var tots = []; an.reptes.forEach(function (x) { x.aules.forEach(function (a) { if (a.mitjana != null) tots.push(a.mitjana); }); });
+  var mn = Math.min.apply(null, tots.concat([100])), mx = Math.max.apply(null, tots.concat([0]));
+  full.appendChild(el("table", { class: "t calor" }, [
+    el("thead", null, [el("tr", null, [el("th", { text: L("Repte") })].concat(r.aules.map(function (a, i) { return el("th", { class: "n", text: nomAulaDocent(an, i, a.nom) }); })).concat([el("th", { class: "n", text: L("Totes") })]))]),
+    el("tbody", null, an.reptes.map(function (x) {
+      return el("tr", null, [el("td", { text: x.codi, style: "font-weight:600" })].concat(x.aules.map(function (a, i) {
+        var c = a.compara, td = el("td", { class: "n" + (c && c.destaca ? " destaca" : ""), text: a.mitjana == null ? "–" : marcaDif(c) + fmt(a.mitjana, 0) });
+        if (a.mitjana != null) {
+          var k = mx > mn ? (a.mitjana - mn) / (mx - mn) : 0.5;
+          td.style.background = colorCalor(k); td.style.color = k > 0.55 ? "#fff" : "var(--text)";
+        }
+        td.title = r.aules[i].nom + ", " + x.codi + ": " + (a.mitjana == null ? L("sense notes") : fmt(a.mitjana, 1) + L("% dels punts, ") + plural(a.n, L("nota"), L("notes"))) +
+          (a.lliurament == null ? "" : L(". Lliurament: ") + fmt(a.lliurament, 0) + "%") + (c ? L(". Diferència amb la resta: ") + textCompara(c, L(" punts")) : "") + ".";
+        return td;
+      })).concat([el("td", { class: "n", text: x.global.mitjana == null ? "–" : fmt(x.global.mitjana, 0), style: "font-weight:600" })]));
+    }))]));
+
+  // ----- Professorat (només coordinació)
+  if (an.professorat && an.professorat.length > 1) {
+    full.appendChild(el("h3", { text: L("Per docent") }));
+    full.appendChild(el("p", { class: "sub", style: "max-width:85ch", text: L("Totes les aules de cada docent juntes, comparades amb les aules dels altres. Només ho veu la coordinació.") }));
+    full.appendChild(el("table", { class: "t" }, [
+      el("thead", null, [el("tr", null, [el("th", { text: L("Docent") }), el("th", { text: L("Aules") })].concat(an.mesures.map(function (ms) { return el("th", { class: "n", text: ms.nom }); })))]),
+      el("tbody", null, an.professorat.map(function (p) {
+        return el("tr", null, [el("td", { text: p.nom, style: "font-weight:500" }), el("td", { text: p.aules.join(", ") })].concat(p.mesures.map(function (x, k) {
+          var c = x.compara, parcial = k === 0 && an.mesures[0].correccioDesigual;
+          if (c && parcial) c.destaca = false;
+          return el("td", { class: "n" + (c && c.destaca ? " destaca" : ""), title: c ? L("Diferència amb la resta: ") + textCompara(c, "") : "",
+            text: x.mitjana == null ? "–" : marcaDif(c) + fmt(x.mitjana, 1) + (c ? " (" + signe(c.dif) + ")" : "") });
+        })));
+      }))]));
+  }
+}
+
+function puntIC(x, ms) {
+  var W = 300, H = 22, pad = 6, esc = function (v) { return pad + (W - 2 * pad) * Math.max(0, Math.min(1, v / ms.escala)); };
+  var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  var mk = function (tag, at) { var e = document.createElementNS(ns, tag); Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); svg.appendChild(e); return e; };
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("class", "tira"); svg.setAttribute("width", W); svg.setAttribute("height", H);
+  svg.setAttribute("role", "img"); svg.setAttribute("aria-label", x.mitjana == null ? L("sense dades") : L("Mitjana ") + fmt(x.mitjana, 1) + (x.ic ? L(", interval entre ") + fmt(x.ic[0], 1) + L(" i ") + fmt(x.ic[1], 1) : ""));
+  [0, 0.5, 1].forEach(function (f) { mk("line", { x1: esc(f * ms.escala), x2: esc(f * ms.escala), y1: 4, y2: H - 4, stroke: "var(--regla)", "stroke-width": 1 }); });
+  mk("line", { x1: pad, x2: W - pad, y1: H / 2, y2: H / 2, stroke: "var(--regla)", "stroke-width": 1 });
+  if (ms.global.mitjana != null) mk("line", { x1: esc(ms.global.mitjana), x2: esc(ms.global.mitjana), y1: 1, y2: H - 1, stroke: "var(--gris)", "stroke-width": 1, "stroke-dasharray": "3 2" });
+  if (x.mitjana == null) return svg;
+  var dest = x.compara && x.compara.destaca, col = dest ? "var(--np)" : "var(--ink)";
+  if (x.ic) mk("line", { x1: esc(x.ic[0]), x2: esc(x.ic[1]), y1: H / 2, y2: H / 2, stroke: col, "stroke-width": 2, "stroke-linecap": "round" });
+  mk("circle", { cx: esc(x.mitjana), cy: H / 2, r: 5, fill: col, stroke: "#fff", "stroke-width": 2 });
+  return svg;
+}
+
+function colorCalor(k) {
+  var a = [238, 240, 250], b = [0, 0, 120], m = function (i) { return Math.round(a[i] + (b[i] - a[i]) * k); };
+  return "rgb(" + m(0) + "," + m(1) + "," + m(2) + ")";
+}
+
+function obreAgenda() {
+  S.vista = "agenda"; S.assig = null; clearInterval(S.timer); pintaPestanyes(); carregant(L("Carregant l'agenda…"));
+  api("apiAgenda").then(function (r) { S.agenda = r; S.agendaFiltre = S.agendaFiltre || {}; pintaAgenda(); }).catch(function (e) { carregant(e.message); });
+}
+
+function diesFins(de, a) { return Math.round((Date.parse(a + "T00:00:00Z") - Date.parse(de + "T00:00:00Z")) / 86400000); }
+
+function textDies(n) { return n === 0 ? L("avui") : n === 1 ? L("demà") : n === -1 ? L("ahir") : n > 0 ? L("d'aquí a ") + n + L(" dies") : L("fa ") + (-n) + L(" dies"); }
+
+function nomCurtAssig(a, totes) {
+  if (a.codi && totes.filter(function (x) { return x.codi === a.codi; }).length === 1) return a.codi;
+  var p = a.nom.split(" ")[0];
+  return totes.filter(function (x) { return x.nom.split(" ")[0] === p; }).length > 1 ? a.nom : p;
+}
+
+function estatBloc(b, avui) {
+  if (!b.inici && !b.fi) return "sensedates";
+  var p = b.progres, complet = p && p.total > 0 && p.posades >= p.total;
+  if (b.inici && avui < b.inici) return "pendent";
+  if (!b.fi || avui <= b.fi) return "oberta";
+  if (complet) return "corregit";
+  if (b.correccio && avui > b.correccio) return "vencuda";
+  return "correccio";
+}
+
+function esdevenimentsAgenda(r, visibles) {
+  var ev = [];
+  visibles.forEach(function (a) {
+    var curt = nomCurtAssig(a, r.assignatures);
+    a.blocs.forEach(function (b) {
+      var base = { a: a, b: b, curt: curt };
+      if (b.inici) ev.push(Object.assign({ data: b.inici, tipus: "obertura" }, base));
+      if (b.fi) ev.push(Object.assign({ data: b.fi, tipus: "lliurament" }, base));
+      if (b.correccio) ev.push(Object.assign({ data: b.correccio, tipus: "correccio" }, base));
+    });
+  });
+  Object.keys(r.calendaris).forEach(function (s) {
+    var c = r.calendaris[s];
+    if (c && c.tancament && visibles.some(function (a) { return a.semestre === s; })) ev.push({ data: c.tancament, tipus: "tancament", semestre: s });
+  });
+  return ev.sort(function (x, y) { return x.data < y.data ? -1 : x.data > y.data ? 1 : 0; });
+}
+
+function tipusAgenda(t) { return { obertura: L("Obertura"), lliurament: L("Lliurament"), correccio: L("Fi de correcció"), tancament: L("Tancament del curs") }[t]; }
+
+function textEsdeveniment(e) { return e.tipus === "tancament" ? L("Tancament del curs ") + e.semestre : tipusAgenda(e.tipus) + " " + e.b.bloc + " · " + e.a.nom; }
+
+function pintaAgenda() {
+  var r = S.agenda, avui = r.avui, m = $("main"); m.innerHTML = ""; $("peu").style.display = "none";
+  var full = el("div", { class: "full agenda" });
+  var visibles = r.assignatures.filter(function (a) { return !S.agendaFiltre[a.id]; });
+  full.appendChild(el("div", { style: "display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap" }, [
+    el("div", { style: "flex:1;min-width:240px" }, [el("h2", { text: L("Agenda de lliuraments i correccions") }),
+      el("p", { class: "sub", text: L("Dates dels reptes de les assignatures que veus. L'avanç de la correcció compta les cel·les amb nota o NP de les teves aules.") })]),
+    el("button", { class: "boto no-imprimeix", text: L("Afegeix-ho al meu calendari (.ics)"), onclick: function () { baixa("agenda_reptes.ics", icsAgenda(r, visibles), "text/calendar;charset=utf-8"); torrada(L("Obre el fitxer o importa'l des de Google Calendar o Outlook.")); } }),
+    el("button", { class: "boto no-imprimeix", text: L("Imprimeix o desa en PDF"), onclick: function () { window.print(); } })]));
+  if (!r.assignatures.length) { full.appendChild(el("p", { text: L("No tens cap assignatura activa amb reptes.") })); m.appendChild(full); return; }
+  if (r.assignatures.length > 1) full.appendChild(el("div", { class: "filtre-assig no-imprimeix", role: "group", "aria-label": L("Assignatures que es mostren") }, r.assignatures.map(function (a) {
+    var cb = el("input", { type: "checkbox" }); cb.checked = !S.agendaFiltre[a.id];
+    cb.addEventListener("change", function () { S.agendaFiltre[a.id] = !cb.checked; pintaAgenda(); });
+    return el("label", null, [cb, " " + a.nom]);
+  })));
+  var senseDates = visibles.filter(function (a) { return !a.blocs.some(function (b) { return b.inici || b.fi || b.correccio; }); });
+  if (senseDates.length) full.appendChild(el("p", { class: "avis", text: L("Encara no tenen dates: ") + senseDates.map(function (a) { return a.nom; }).join(", ") + L(". La coordinació les posa a la pestanya Planificació de cada assignatura.") }));
+
+  // ----- Ara
+  var grups = { vencuda: [], correccio: [], oberta: [], properes: [] };
+  visibles.forEach(function (a) {
+    a.blocs.forEach(function (b) {
+      var e = estatBloc(b, avui), x = { a: a, b: b };
+      if (grups[e]) grups[e].push(x);
+      else if (e === "pendent" && diesFins(avui, b.inici) <= 14) grups.properes.push(x);
+    });
+  });
+  var progres = function (b, ambAules) {
+    var p = b.progres; if (!p) return [];
+    var fills = [el("div", { class: "avanc", role: "img", "aria-label": pct(p.posades, p.total) + L(" de notes posades") }, [el("i", { style: "width:" + (p.total ? 100 * p.posades / p.total : 0) + "%" })]),
+      el("span", { class: "sub", text: pct(p.posades, p.total) + L(" de notes posades (") + p.posades + L(" de ") + p.total + ")" })];
+    if (ambAules && b.perAula.length > 1) {
+      var falten = b.perAula.filter(function (x) { return x.posades < x.total; });
+      if (falten.length) fills.push(el("p", { class: "sub", text: L("Falten: ") + falten.map(function (x) { return x.aula + " (" + (x.total - x.posades) + ")"; }).join(", ") }));
+    }
+    return fills;
+  };
+  var targeta = function (x, cls, linia, ambProg) {
+    return el("div", { class: "ag-targeta " + cls }, [el("div", { class: "ag-cap" }, [el("b", { text: x.b.bloc }), el("span", { text: x.a.nom })]), el("p", { text: linia })]
+      .concat(ambProg ? progres(x.b, true) : []));
+  };
+  var seccio = function (titol, llista, cls, linia, ambProg) {
+    if (!llista.length) return;
+    full.appendChild(el("h3", { text: titol + " (" + llista.length + ")" }));
+    full.appendChild(el("div", { class: "ag-graella" }, llista.map(function (x) { return targeta(x, cls, linia(x), ambProg); })));
+  };
+  var ordena = function (k) { return function (x, y) { return x.b[k] < y.b[k] ? -1 : 1; }; };
+  seccio(L("Correccions vençudes"), grups.vencuda.sort(ordena("correccio")), "vencuda", function (x) { return L("Calia tenir-ho corregit el ") + dataCurta(x.b.correccio) + " (" + textDies(diesFins(avui, x.b.correccio)) + ")."; }, true);
+  seccio(L("En correcció"), grups.correccio.sort(ordena("correccio")), "correccio", function (x) { return x.b.correccio ? L("Correcció fins al ") + dataCurta(x.b.correccio) + " (" + textDies(diesFins(avui, x.b.correccio)) + ")." : L("Sense data de correcció."); }, true);
+  seccio(L("Lliuraments oberts"), grups.oberta.sort(ordena("fi")), "oberta", function (x) { return x.b.fi ? L("L'alumnat lliura fins al ") + dataCurta(x.b.fi) + " (" + textDies(diesFins(avui, x.b.fi)) + ")." : L("Sense data de tancament."); }, false);
+  seccio(L("S'obren en les dues properes setmanes"), grups.properes.sort(ordena("inici")), "pendent", function (x) { return L("S'obre el ") + dataCurta(x.b.inici) + " (" + textDies(diesFins(avui, x.b.inici)) + ")."; }, false);
+  if (!grups.vencuda.length && !grups.correccio.length && !grups.oberta.length && !grups.properes.length && !senseDates.length)
+    full.appendChild(el("p", { style: "margin-top:12px", text: L("Ara mateix no hi ha cap repte obert ni cap correcció pendent.") }));
+
+  // ----- Calendari
+  var ev = esdevenimentsAgenda(r, visibles);
+  full.appendChild(el("h3", { style: "margin-top:26px", text: L("Calendari") }));
+  full.appendChild(el("div", { class: "llegenda" }, ["obertura", "lliurament", "correccio", "tancament"].map(function (t) { return el("span", null, [el("i", { class: "ag-ev " + t }), tipusAgenda(t)]); })));
+  if (ev.length) full.appendChild(calendariAgenda(r, ev, avui));
+
+  // ----- Llista
+  var det = el("details", { class: "ag-llista" }, [el("summary", { text: L("Totes les dates en una llista") })]);
+  det.appendChild(el("table", { class: "t" }, [el("thead", null, [el("tr", null, [L("Data"), L("Què"), L("Assignatura"), L("Estat")].map(function (h) { return el("th", { text: h }); }))]),
+    el("tbody", null, ev.map(function (e) {
+      var est = e.b ? estatBloc(e.b, avui) : "";
+      var nomEst = { pendent: L("Pendent"), oberta: L("Oberta"), correccio: L("En correcció"), vencuda: L("Correcció vençuda"), corregit: L("Corregit") }[est] || "";
+      return el("tr", { class: e.data < avui ? "passada" : "" }, [el("td", { text: dataCurta(e.data) }), el("td", { text: e.tipus === "tancament" ? tipusAgenda("tancament") : tipusAgenda(e.tipus) + " " + e.b.bloc + " (" + e.b.activitats.join(", ") + ")" }),
+        el("td", { text: e.a ? e.a.nom : e.semestre }), el("td", { text: nomEst })]);
+    }))]));
+  full.appendChild(det);
+  m.appendChild(full);
+}
+
+function calendariAgenda(r, ev, avui) {
+  var cals = Object.keys(r.calendaris).map(function (s) { return r.calendaris[s]; }).filter(Boolean);
+  var ini = ev[0].data, fi = ev[ev.length - 1].data;
+  cals.forEach(function (c) { if (c.inici < ini) ini = c.inici; if (c.fi > fi) fi = c.fi; });
+  var perDia = {}; ev.forEach(function (e) { (perDia[e.data] = perDia[e.data] || []).push(e); });
+  var MESOS = [L("Gener"), L("Febrer"), L("Març"), L("Abril"), L("Maig"), L("Juny"), L("Juliol"), L("Agost"), L("Setembre"), L("Octubre"), L("Novembre"), L("Desembre")], SETMANA = [L("Dl"), L("Dt"), L("Dc"), L("Dj"), L("Dv"), L("Ds"), L("Dg")];
+  var cont = el("div", { class: "ag-mesos" }), d = ini.substring(0, 8) + "01";
+  while (d <= fi) {
+    var any = +d.substring(0, 4), mes = +d.substring(5, 7), dies = new Date(Date.UTC(any, mes, 0)).getUTCDate();
+    var primer = (new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7, cos = el("tbody"), fila = el("tr");
+    for (var k = 0; k < primer; k++) fila.appendChild(el("td", { class: "buit" }));
+    for (var n = 1; n <= dies; n++) {
+      var iso = d.substring(0, 8) + ("0" + n).slice(-2), es = perDia[iso] || [];
+      var td = el("td", { class: (iso === avui ? L("avui") : "") + (iso < avui ? " passat" : "") }, [el("span", { class: "num", text: String(n) })].concat(es.map(function (e) {
+        return el("span", { class: "ag-ev " + e.tipus, title: dataCurta(e.data) + ": " + textEsdeveniment(e), text: e.tipus === "tancament" ? L("Tancament") : e.b.bloc + " " + e.curt });
+      })));
+      fila.appendChild(td);
+      if ((primer + n) % 7 === 0) { cos.appendChild(fila); fila = el("tr"); }
+    }
+    if (fila.children.length) { while (fila.children.length < 7) fila.appendChild(el("td", { class: "buit" })); cos.appendChild(fila); }
+    cont.appendChild(el("table", { class: "ag-mes" }, [el("caption", { text: MESOS[mes - 1] + " " + any }), el("thead", null, [el("tr", null, SETMANA.map(function (x) { return el("th", { text: x }); }))]), cos]));
+    d = mes === 12 ? (any + 1) + "-01-01" : any + "-" + ("0" + (mes + 1)).slice(-2) + "-01";
+  }
+  return cont;
+}
+
+function icsAgenda(r, visibles) {
+  var esc = function (s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); };
+  var ara = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  var linies = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Quadern de notes//Agenda de reptes//CA", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + esc(L("Reptes i correccions"))];
+  esdevenimentsAgenda(r, visibles).forEach(function (e) {
+    var uid = (e.a ? e.a.id + "-" + e.b.bloc : "curs-" + e.semestre) + "-" + e.tipus;
+    linies.push("BEGIN:VEVENT", "UID:" + uid.replace(/[^A-Za-z0-9.-]/g, "_") + "@quadern-de-notes", "DTSTAMP:" + ara,
+      "DTSTART;VALUE=DATE:" + e.data.replace(/-/g, ""), "DTEND;VALUE=DATE:" + sumaDies(e.data, 1).replace(/-/g, ""),
+      "SUMMARY:" + esc(textEsdeveniment(e)), "DESCRIPTION:" + esc(e.b ? L("Activitats: ") + e.b.activitats.join(", ") : ""), "TRANSP:TRANSPARENT", "END:VEVENT");
+  });
+  linies.push("END:VCALENDAR");
+  return linies.join("\r\n") + "\r\n";
 }
 
 function puntsCsv(c, an) {
@@ -5206,7 +6317,8 @@ function obreFormulariTorns(id) {
   var disp = dispositiuTorns();
   var peuDemo = function () {
     if (!window.DEMO || !window.DEMO_FN) return null;
-    var ex = window.DEMO_FN.apiTorns("", id).alumnes.filter(function (x) { return !x.conv && !x.torn; })[0];
+    var ex = null;
+    try { ex = window.DEMO_FN.apiTorns("", id).alumnes.filter(function (x) { return !x.conv && !x.torn; })[0]; } catch (e) { ex = null; }
     return el("div", { class: "avis", style: "margin-top:18px" }, [ex ? L("Demostració: prova amb «") + ex.nom + L("» i el correu ") + ex.k + "@uoc.edu. " : "", el("button", { class: "boto", text: L("Torna al panell"), onclick: function () { document.body.classList.remove("fora"); carregaSessio(obreInici); } })]);
   };
   var pinta = function (fills) { caixa.innerHTML = ""; fills.concat([peuDemo()]).forEach(function (f) { if (f) caixa.appendChild(f); }); };
@@ -5276,6 +6388,12 @@ function obreFormulariTorns(id) {
     pinta([cap, sub, el("p", { text: L("Identifica't amb el teu nom i el teu correu de la UOC per triar torn. La inscripció està oberta fins al ") + momentCurt(p.tancament) + "." }),
       llistaTorns(p.torns), el("label", { text: L("Nom") }), nom, sug, el("label", { text: L("Correu de la UOC") }), correu, boto, estat]);
   }).catch(function (e) { pinta([el("h2", { text: L("Torns de pràctiques") }), el("p", { class: "avis mal", text: e.message })]); });
+}
+
+/** Text d'un fitxer CSV. Canvas l'exporta en UTF-8; si algú l'ha obert i tornat a desar amb l'Excel pot venir en Windows-1252, i així els accents no es perden. */
+function textDeFitxer(buf) {
+  var b = new Uint8Array(buf);
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch (e) { return new TextDecoder("windows-1252").decode(b); }
 }
 inicia();
 })();
