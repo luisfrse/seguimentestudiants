@@ -1167,7 +1167,9 @@ var ES = {
 "festiu": "festivo",
 "El lliurament cau en un dia sense classe: ": "La entrega cae en un día sin clase: ",
 ". Si no és volgut, canvia la data de tancament.": ". Si no es intencionado, cambia la fecha de cierre.",
-"Igual cada semestre: serveix per trobar els repetidors. Si el corregeixes, posa el mateix que a la mateixa assignatura d'altres semestres.": "Igual cada semestre: sirve para encontrar a los repetidores. Si lo corriges, pon el mismo que en la misma asignatura de otros semestres."
+"Igual cada semestre: serveix per trobar els repetidors. Si el corregeixes, posa el mateix que a la mateixa assignatura d'altres semestres.": "Igual cada semestre: sirve para encontrar a los repetidores. Si lo corriges, pon el mismo que en la misma asignatura de otros semestres.",
+" (en curs)": " (en curso)",
+" (proper)": " (próximo)"
 };
 var ES_NOMS = {
 "Nom i Cognoms": "Nombre y apellidos",
@@ -2019,6 +2021,9 @@ function obreInici() {
     el("p", { text: esCoord() ? L("Crea'n una: el panell en farà el full de càlcul amb les aules i els reptes que indiquis.") : L("Demana a la coordinació que t'assigni la teva aula.") })]));
   // Un apartat per semestre, el més recent primer, i dins de cada semestre els graus. Amb un sol semestre actiu no es posa el títol.
   var semestres = function (ll) { var out = []; ll.forEach(function (a) { if (out.indexOf(a.semestre) === -1) out.push(a.semestre); }); return out.sort().reverse(); };
+  // Actives: primer el semestre en curs, després els següents (del més proper al més llunyà) i al final els anteriors.
+  var actual = S.ini.semestreActual || "";
+  var ordreActius = function (ll) { var v = semestres(ll); return v.filter(function (x) { return x === actual; }).concat(v.filter(function (x) { return x > actual; }).reverse(), v.filter(function (x) { return x < actual; })); };
   var perGrau = function (dins, ll) {
     var graus = S.ini.graus.slice();
     ll.forEach(function (a) { if (graus.indexOf(a.grau) === -1) graus.push(a.grau); });
@@ -2029,10 +2034,10 @@ function obreInici() {
       dins.appendChild(el("div", { class: "targetes" }, seves.map(targeta)));
     });
   };
-  var semAct = semestres(actives);
+  var semAct = ordreActius(actives);
   if (semAct.length > 1) cap.firstChild.textContent = L("Assignatures");
   semAct.forEach(function (sem) {
-    if (semAct.length > 1) full.appendChild(el("h2", { class: "semestre", text: L("Semestre ") + sem }));
+    if (semAct.length > 1) full.appendChild(el("h2", { class: "semestre", text: L("Semestre ") + sem + (sem === actual ? L(" (en curs)") : sem > actual ? L(" (proper)") : "") }));
     perGrau(full, actives.filter(function (a) { return a.semestre === sem; }));
   });
   if (arx.length) {
