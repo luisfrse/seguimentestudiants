@@ -4549,7 +4549,9 @@ var ES = {
 "Encara no té dates.": "Todavía no tiene fechas.",
 "Dates de lliurament de les PAC · Semestre ": "Fechas de entrega de las PEC · Semestre ",
 "Actualitzat el ": "Actualizado el ",
-"PAC": "PEC"
+"PAC": "PEC",
+"Document amb les dates de les PAC del semestre ": "Documento con las fechas de las PEC del semestre ",
+" Mostra també els mesos ja passats (": " Mostrar también los meses ya pasados ("
 };
 var ES_NOMS = {
 "Nom i Cognoms": "Nombre y apellidos",
@@ -6221,27 +6223,26 @@ function textEsdeveniment(e) { return e.tipus === "tancament" ? L("Tancament del
 function pintaAgenda() {
   var r = S.agenda, avui = r.avui, m = $("main"); m.innerHTML = ""; $("peu").style.display = "none";
   var full = el("div", { class: "full agenda" });
-  var visibles = r.assignatures.filter(function (a) { return !S.agendaFiltre[a.id]; });
+  var sems = []; r.assignatures.forEach(function (a) { if (sems.indexOf(a.semestre) === -1) sems.push(a.semestre); }); sems.sort().reverse();
+  if (!S.agendaSem || sems.indexOf(S.agendaSem) === -1) S.agendaSem = sems.indexOf(S.ini.semestreActual) !== -1 ? S.ini.semestreActual : sems[0];
+  var delSem = r.assignatures.filter(function (a) { return a.semestre === S.agendaSem; });
+  var visibles = delSem.filter(function (a) { return !S.agendaFiltre[a.id]; });
   full.appendChild(el("div", { style: "display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap" }, [
     el("div", { style: "flex:1;min-width:240px" }, [el("h2", { text: L("Agenda de lliuraments i correccions") }),
       el("p", { class: "sub", text: L("Dates dels reptes de les assignatures que veus. L'avanç de la correcció compta les cel·les amb nota o NP de les teves aules.") })]),
+    triaSemestreAgenda(sems),
     el("button", { class: "boto no-imprimeix", text: L("Afegeix-ho al meu calendari (.ics)"), onclick: function () { baixa("agenda_reptes.ics", icsAgenda(r, visibles), "text/calendar;charset=utf-8"); torrada(L("Obre el fitxer o importa'l des de Google Calendar o Outlook.")); } }),
     el("button", { class: "boto no-imprimeix", text: L("Imprimeix o desa en PDF"), onclick: function () { window.print(); } })]));
   if (!r.assignatures.length) { full.appendChild(el("p", { text: L("No tens cap assignatura activa amb reptes.") })); m.appendChild(full); return; }
-  // ----- Document amb les dates de lliurament de les PAC d'un semestre
-  var sems = []; r.assignatures.forEach(function (a) { if (sems.indexOf(a.semestre) === -1) sems.push(a.semestre); }); sems.sort().reverse();
-  if (!S.agendaSem || sems.indexOf(S.agendaSem) === -1) S.agendaSem = sems.indexOf(S.ini.semestreActual) !== -1 ? S.ini.semestreActual : sems[0];
-  var triaSem = el("select", { id: "doc-semestre", "aria-label": L("Semestre del document") }, sems.map(function (x) { var o = el("option", { value: x, text: x }); if (x === S.agendaSem) o.selected = true; return o; }));
-  triaSem.addEventListener("change", function () { S.agendaSem = triaSem.value; });
+  // ----- Document amb les dates de lliurament de les PAC del semestre triat
   var ambCorr = el("input", { type: "checkbox", id: "doc-correccio" });
-  var docSem = function () { return { sem: triaSem.value, assig: visibles.filter(function (a) { return a.semestre === triaSem.value; }), corr: ambCorr.checked, cal: r.calendaris[triaSem.value] }; };
+  var docSem = function () { return { sem: S.agendaSem, assig: visibles, corr: ambCorr.checked, cal: r.calendaris[S.agendaSem] }; };
   full.appendChild(el("div", { class: "eines no-imprimeix doc-pac" }, [
-    el("b", { text: L("Document amb les dates de les PAC") }),
-    el("label", null, [L("Semestre "), triaSem]),
+    el("b", { text: L("Document amb les dates de les PAC del semestre ") + S.agendaSem }),
     el("label", null, [ambCorr, L(" Amb les dates de correcció")]),
     el("button", { class: "boto sec petit", id: "doc-word", text: L("Descarrega'l en Word"), onclick: function () { var d = docSem(); if (!d.assig.length) { torrada(L("No hi ha cap assignatura d'aquest semestre entre les que es mostren.")); return; } baixa(nomNet(L("Dates PAC ") + d.sem) + ".doc", "\ufeff" + documentPAC(d, true), "application/msword"); } }),
     el("button", { class: "boto sec petit", id: "doc-pdf", text: L("Desa'l en PDF"), onclick: function () { var d = docSem(); if (!d.assig.length) { torrada(L("No hi ha cap assignatura d'aquest semestre entre les que es mostren.")); return; } imprimeixDocument(documentPAC(d, false)); } })]));
-  if (r.assignatures.length > 1) full.appendChild(el("div", { class: "filtre-assig no-imprimeix", role: "group", "aria-label": L("Assignatures que es mostren") }, r.assignatures.map(function (a) {
+  if (delSem.length > 1) full.appendChild(el("div", { class: "filtre-assig no-imprimeix", role: "group", "aria-label": L("Assignatures que es mostren") }, delSem.map(function (a) {
     var cb = el("input", { type: "checkbox" }); cb.checked = !S.agendaFiltre[a.id];
     cb.addEventListener("change", function () { S.agendaFiltre[a.id] = !cb.checked; pintaAgenda(); });
     return el("label", null, [cb, " " + a.nom]);
@@ -6289,7 +6290,7 @@ function pintaAgenda() {
   var ev = esdevenimentsAgenda(r, visibles);
   full.appendChild(el("h3", { style: "margin-top:26px", text: L("Calendari") }));
   full.appendChild(el("div", { class: "llegenda" }, ["obertura", "lliurament", "correccio", "tancament"].map(function (t) { return el("span", null, [el("i", { class: "ag-ev " + t }), tipusAgenda(t)]); })));
-  if (ev.length) full.appendChild(calendariAgenda(r, ev, avui));
+  full.appendChild(calendariAgenda(r, ev, avui, S.agendaSem));
 
   // ----- Llista
   var det = el("details", { class: "ag-llista" }, [el("summary", { text: L("Totes les dates en una llista") })]);
@@ -6304,10 +6305,35 @@ function pintaAgenda() {
   m.appendChild(full);
 }
 
-function calendariAgenda(r, ev, avui) {
-  var cals = Object.keys(r.calendaris).map(function (s) { return r.calendaris[s]; }).filter(Boolean);
-  var ini = ev[0].data, fi = ev[ev.length - 1].data;
-  cals.forEach(function (c) { if (c.inici < ini) ini = c.inici; if (c.fi > fi) fi = c.fi; });
+function rangSemestre(sem) {
+  var a = +String(sem).substring(0, 4);
+  if (!a) return null;
+  return /-1$/.test(sem) ? [a + "-09-01", (a + 1) + "-01-31"] : [(a + 1) + "-02-01", (a + 1) + "-06-30"];
+}
+
+function triaSemestreAgenda(sems) {
+  if (sems.length < 2) return el("span");
+  var t = el("select", { id: "agenda-semestre", "aria-label": "Semestre" }, sems.map(function (x) { var o = el("option", { value: x, text: x + (x === S.ini.semestreActual ? L(" (en curs)") : "") }); if (x === S.agendaSem) o.selected = true; return o; }));
+  t.addEventListener("change", function () { S.agendaSem = t.value; pintaAgenda(); });
+  return el("label", { class: "camp no-imprimeix", style: "min-width:160px" }, ["Semestre", t]);
+}
+
+function calendariAgenda(r, ev, avui, sem) {
+  var rang = rangSemestre(sem) || [avui, avui], c = r.calendaris[sem];
+  var ini = rang[0], fi = rang[1];
+  if (c) { if (c.inici && c.inici < ini) ini = c.inici; if (c.tancament && c.tancament > fi) fi = c.tancament; else if (c.fi && c.fi > fi) fi = c.fi; }
+  ev.forEach(function (e) { if (e.data < ini) ini = e.data; if (e.data > fi) fi = e.data; });
+  // Els mesos ja acabats s'amaguen, si en queda algun de visible i no s'ha demanat veure'ls.
+  var mesAvui = avui.substring(0, 7), passats = 0;
+  for (var dd = ini.substring(0, 7); dd < mesAvui && dd <= fi.substring(0, 7); dd = mesSeguent(dd)) passats++;
+  var amaga = passats > 0 && mesAvui <= fi.substring(0, 7) && !S.agendaPassats;
+  var tot = el("div");
+  if (passats > 0 && mesAvui <= fi.substring(0, 7)) {
+    var cb = el("input", { type: "checkbox", id: "mesos-passats" }); cb.checked = !!S.agendaPassats;
+    cb.addEventListener("change", function () { S.agendaPassats = cb.checked; pintaAgenda(); });
+    tot.appendChild(el("label", { class: "no-imprimeix", style: "display:flex;align-items:center;gap:6px;margin:6px 0" }, [cb, L(" Mostra també els mesos ja passats (") + passats + ")"]));
+  }
+  if (amaga) ini = mesAvui + "-01";
   var perDia = {}; ev.forEach(function (e) { (perDia[e.data] = perDia[e.data] || []).push(e); });
   var MESOS = [L("Gener"), L("Febrer"), L("Març"), L("Abril"), L("Maig"), L("Juny"), L("Juliol"), L("Agost"), L("Setembre"), L("Octubre"), L("Novembre"), L("Desembre")], SETMANA = [L("Dl"), L("Dt"), L("Dc"), L("Dj"), L("Dv"), L("Ds"), L("Dg")];
   var cont = el("div", { class: "ag-mesos" }), d = ini.substring(0, 8) + "01";
@@ -6327,8 +6353,11 @@ function calendariAgenda(r, ev, avui) {
     cont.appendChild(el("table", { class: "ag-mes" }, [el("caption", { text: MESOS[mes - 1] + " " + any }), el("thead", null, [el("tr", null, SETMANA.map(function (x) { return el("th", { text: x }); }))]), cos]));
     d = mes === 12 ? (any + 1) + "-01-01" : any + "-" + ("0" + (mes + 1)).slice(-2) + "-01";
   }
-  return cont;
+  tot.appendChild(cont);
+  return tot;
 }
+
+function mesSeguent(ym) { var a = +ym.substring(0, 4), m = +ym.substring(5, 7) + 1; if (m > 12) { m = 1; a++; } return a + "-" + ("0" + m).slice(-2); }
 
 function icsAgenda(r, visibles) {
   var esc = function (s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); };
