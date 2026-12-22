@@ -501,7 +501,7 @@ G.HtmlService = { createHtmlOutput: function (h) { var o = { html: h, setTitle: 
  */
 
 // ---------- CONFIGURACIÓ ----------
-const VERSIO = '2026-12-22.1';
+const VERSIO = '2026-12-22.2';
 const VERSIO_CODI = VERSIO;
 // Coordinació fixa: aquests correus sempre entren com a coordinació, encara que no siguin a la
 // pestanya "Professorat". El compte propietari del projecte (el que el desplega) també ho és sempre.
@@ -637,7 +637,13 @@ function parseActivitats_(text) {
  * Aquí es recupera de les dues maneres, perquè les assignatures ja afectades es vegin i es puguin desar bé.
  */
 function textSemestre_(v) {
-  if (v instanceof Date && !isNaN(v)) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy') + '-' + Number(Utilities.formatDate(v, Session.getScriptTimeZone(), 'MM'));
+  if (v instanceof Date && !isNaN(v)) {
+    // La data és la mitjanit del dia 1 a la zona horària del full; es llegeix en aquesta zona i, per si de cas, un dia 28 o més vol dir el mes següent.
+    let tz = ''; try { tz = mestre_().getSpreadsheetTimeZone(); } catch (e) { tz = ''; }
+    const p = Utilities.formatDate(v, tz || Session.getScriptTimeZone(), 'yyyy-MM-dd').split('-').map(Number);
+    let any = p[0], mes = p[1]; if (p[2] >= 28) { mes++; if (mes > 12) { mes = 1; any++; } }
+    return any + '-' + mes;
+  }
   const s = String(v == null ? '' : v).trim(), m = /^(\d{4})-0?([12])(?:-0?1)?$/.exec(s);
   return m ? m[1] + '-' + m[2] : s;
 }
@@ -1746,7 +1752,9 @@ function desaAssignatura_(u, d, origenNou) {
       taula.getRange(filaNova, 1, 1, CAP[T_ASSIG].length).setValues([[cfg.id, cfg.codi, cfg.nom, cfg.grau, cfg.semestre, cfg.practiques ? 'Si' : 'No',
         textActivitats_(cfg.activitats), cfg.aules.join(', '), cfg.veureAltres ? 'Si' : 'No', 'Activa', ss.getId(), ss.getUrl(), new Date(), cfg.codiUOC, cfg.codiUOCes]]);
     } else {
-      if (cfg.codi !== existent.codi || cfg.semestre !== existent.semestre) throw new Error(M_('El codi i el semestre no es poden canviar. Crea una assignatura nova.'));
+      if (cfg.codi !== existent.codi) throw new Error(M_('El codi no es pot canviar. Crea una assignatura nova.'));
+      if (cfg.semestre !== existent.semestre && assignatures_().some(x => x.id !== existent.id && x.codi === cfg.codi && x.semestre === cfg.semestre))
+        throw new Error(M_('Ja hi ha una assignatura amb aquest codi al semestre ') + cfg.semestre + '.');
       cfg.id = existent.id;
       const ss = obreFull_(existent);
       avisos = aplicaEstructura_(ss, existent, cfg);
@@ -3175,6 +3183,8 @@ const ES_MSG = {
   "Aquesta assignatura està arxivada.": "Esta asignatura está archivada.",
   "Ja existeix l'assignatura ": "Ya existe la asignatura ",
   "El codi i el semestre no es poden canviar. Crea una assignatura nova.": "El código y el semestre no se pueden cambiar. Crea una asignatura nueva.",
+  "El codi no es pot canviar. Crea una assignatura nova.": "El código no se puede cambiar. Crea una asignatura nueva.",
+  "Ja hi ha una assignatura amb aquest codi al semestre ": "Ya hay una asignatura con este código en el semestre ",
   "No es pot eliminar ": "No se puede eliminar ",
   ": l'aula ": ": el aula ",
   " ja hi té notes.": " ya tiene notas.",
@@ -4468,7 +4478,8 @@ var ES = {
 "Corregit": "Corregido",
 "Reptes i correccions": "Retos y correcciones",
 "Activitats: ": "Actividades: ",
-"Semestre ": "Semestre "
+"Semestre ": "Semestre ",
+"Format 2026-2. Si el canvies, l'assignatura passa a aquest semestre (calendari, agenda i portada).": "Formato 2026-2. Si lo cambias, la asignatura pasa a ese semestre (calendario, agenda y portada)."
 };
 var ES_NOMS = {
 "Nom i Cognoms": "Nombre y apellidos",
@@ -5372,7 +5383,7 @@ function dlgAssignatura(a) {
   var codiUOC = el("input", { type: "text", value: a ? a.codiUOC : "", placeholder: "18.100", maxlength: "6", inputmode: "decimal" });
   var codiUOCes = el("input", { type: "text", value: a ? a.codiUOCes : "", placeholder: "18.500", maxlength: "6", inputmode: "decimal" });
   var grau = el("select", null, S.ini.graus.concat(a && S.ini.graus.indexOf(a.grau) === -1 ? [a.grau] : []).map(function (g) { return el("option", { value: g, text: g, selected: a && a.grau === g }); }));
-  var sem = el("input", { type: "text", value: a ? a.semestre : "", placeholder: "2026-2", disabled: !!a, maxlength: "6" });
+  var sem = el("input", { type: "text", value: a ? a.semestre : "", placeholder: "2026-2", maxlength: "6" });
   var pra = el("input", { type: "checkbox", checked: a ? a.practiques : true, disabled: !!a });
   var veure = el("input", { type: "checkbox", checked: a ? a.veureAltres : false });
   var aules = el("input", { type: "text", value: a ? (a.totesAules || a.aules).join(", ") : "CAT 1, CAST 1" });
@@ -5406,7 +5417,7 @@ function dlgAssignatura(a) {
   (a ? a.activitats.map(function (x) { return { codi: x.codi, punts: x.punts, orig: x.codi }; }) : [{ codi: "R1", punts: "" }, { codi: "R2", punts: "" }]).forEach(function (x) { cos.appendChild(filaAct(x, x.codi === "Pra")); });
   pra.addEventListener("change", posaPra); posaPra();
   d.cos.appendChild(el("div", { class: "graella" }, [camp(L("Nom de l'assignatura"), nom), camp(L("Codi de la UOC, aules en català"), codiUOC, L("Format 18.100. Per a les aules que comencen per CAT.")), camp(L("Codi de la UOC, aules en castellà"), codiUOCes, L("Per a les aules que comencen per CAST. Deixa'l buit si no n'hi ha.")),
-    camp(L("Codi curt"), codi, L("Igual cada semestre: serveix per trobar els repetidors.")), camp(L("Grau"), grau), camp("Semestre", sem, L("Format 2026-2."))]));
+    camp(L("Codi curt"), codi, L("Igual cada semestre: serveix per trobar els repetidors.")), camp(L("Grau"), grau), camp("Semestre", sem, a ? L("Format 2026-2. Si el canvies, l'assignatura passa a aquest semestre (calendari, agenda i portada).") : L("Format 2026-2."))]));
   d.cos.appendChild(el("label", { class: "tria" }, [pra, L(" Té pràctiques (columna Pra, convalidació i assistència obligatòria per fer la PAF)")]));
   d.cos.appendChild(el("h3", { text: L("Activitats i punts") }));
   d.cos.appendChild(el("p", { text: L("Cada repte val els punts que indiquis i entre tots han de sumar 100. La nota de cada alumne es valida contra els punts del seu repte.") }));

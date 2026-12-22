@@ -1147,7 +1147,8 @@ var ES = {
 "Corregit": "Corregido",
 "Reptes i correccions": "Retos y correcciones",
 "Activitats: ": "Actividades: ",
-"Semestre ": "Semestre "
+"Semestre ": "Semestre ",
+"Format 2026-2. Si el canvies, l'assignatura passa a aquest semestre (calendari, agenda i portada).": "Formato 2026-2. Si lo cambias, la asignatura pasa a ese semestre (calendario, agenda y portada)."
 };
 var ES_NOMS = {
 "Nom i Cognoms": "Nombre y apellidos",
@@ -2051,7 +2052,7 @@ function dlgAssignatura(a) {
   var codiUOC = el("input", { type: "text", value: a ? a.codiUOC : "", placeholder: "18.100", maxlength: "6", inputmode: "decimal" });
   var codiUOCes = el("input", { type: "text", value: a ? a.codiUOCes : "", placeholder: "18.500", maxlength: "6", inputmode: "decimal" });
   var grau = el("select", null, S.ini.graus.concat(a && S.ini.graus.indexOf(a.grau) === -1 ? [a.grau] : []).map(function (g) { return el("option", { value: g, text: g, selected: a && a.grau === g }); }));
-  var sem = el("input", { type: "text", value: a ? a.semestre : "", placeholder: "2026-2", disabled: !!a, maxlength: "6" });
+  var sem = el("input", { type: "text", value: a ? a.semestre : "", placeholder: "2026-2", maxlength: "6" });
   var pra = el("input", { type: "checkbox", checked: a ? a.practiques : true, disabled: !!a });
   var veure = el("input", { type: "checkbox", checked: a ? a.veureAltres : false });
   var aules = el("input", { type: "text", value: a ? (a.totesAules || a.aules).join(", ") : "CAT 1, CAST 1" });
@@ -2085,7 +2086,7 @@ function dlgAssignatura(a) {
   (a ? a.activitats.map(function (x) { return { codi: x.codi, punts: x.punts, orig: x.codi }; }) : [{ codi: "R1", punts: "" }, { codi: "R2", punts: "" }]).forEach(function (x) { cos.appendChild(filaAct(x, x.codi === "Pra")); });
   pra.addEventListener("change", posaPra); posaPra();
   d.cos.appendChild(el("div", { class: "graella" }, [camp(L("Nom de l'assignatura"), nom), camp(L("Codi de la UOC, aules en català"), codiUOC, L("Format 18.100. Per a les aules que comencen per CAT.")), camp(L("Codi de la UOC, aules en castellà"), codiUOCes, L("Per a les aules que comencen per CAST. Deixa'l buit si no n'hi ha.")),
-    camp(L("Codi curt"), codi, L("Igual cada semestre: serveix per trobar els repetidors.")), camp(L("Grau"), grau), camp("Semestre", sem, L("Format 2026-2."))]));
+    camp(L("Codi curt"), codi, L("Igual cada semestre: serveix per trobar els repetidors.")), camp(L("Grau"), grau), camp("Semestre", sem, a ? L("Format 2026-2. Si el canvies, l'assignatura passa a aquest semestre (calendari, agenda i portada).") : L("Format 2026-2."))]));
   d.cos.appendChild(el("label", { class: "tria" }, [pra, L(" Té pràctiques (columna Pra, convalidació i assistència obligatòria per fer la PAF)")]));
   d.cos.appendChild(el("h3", { text: L("Activitats i punts") }));
   d.cos.appendChild(el("p", { text: L("Cada repte val els punts que indiquis i entre tots han de sumar 100. La nota de cada alumne es valida contra els punts del seu repte.") }));
