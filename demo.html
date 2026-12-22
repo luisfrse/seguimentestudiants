@@ -287,6 +287,8 @@ table.ag-mes .num{display:block;font-weight:600;font-size:11px}
 .ag-ev.correccio{background:var(--np-fons);color:var(--np);border:1px solid var(--np)}
 .ag-ev.tancament{background:var(--text);color:#fff}
 .ag-llista{margin-top:20px}
+.doc-pac{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--regla);border-radius:6px;align-items:center;gap:14px}
+.doc-pac label{display:flex;align-items:center;gap:6px;font-weight:400}
 .dia.t-A{background:#E3E8FB;color:#2A2FA0}
 .mesos{align-items:flex-start}
 .mesos table.mes{flex:none;table-layout:fixed}
@@ -4535,7 +4537,19 @@ var ES = {
 ". Si no és volgut, canvia la data de tancament.": ". Si no es intencionado, cambia la fecha de cierre.",
 "Igual cada semestre: serveix per trobar els repetidors. Si el corregeixes, posa el mateix que a la mateixa assignatura d'altres semestres.": "Igual cada semestre: sirve para encontrar a los repetidores. Si lo corriges, pon el mismo que en la misma asignatura de otros semestres.",
 " (en curs)": " (en curso)",
-" (proper)": " (próximo)"
+" (proper)": " (próximo)",
+"PAC ": "PEC ",
+"Document amb les dates de les PAC": "Documento con las fechas de las PEC",
+"Semestre del document": "Semestre del documento",
+" Amb les dates de correcció": " Con las fechas de corrección",
+"Descarrega'l en Word": "Descargarlo en Word",
+"Desa'l en PDF": "Guardarlo en PDF",
+"No hi ha cap assignatura d'aquest semestre entre les que es mostren.": "No hay ninguna asignatura de este semestre entre las que se muestran.",
+"Dates PAC ": "Fechas PEC ",
+"Encara no té dates.": "Todavía no tiene fechas.",
+"Dates de lliurament de les PAC · Semestre ": "Fechas de entrega de las PEC · Semestre ",
+"Actualitzat el ": "Actualizado el ",
+"PAC": "PEC"
 };
 var ES_NOMS = {
 "Nom i Cognoms": "Nombre y apellidos",
@@ -6168,6 +6182,38 @@ function esdevenimentsAgenda(r, visibles) {
   return ev.sort(function (x, y) { return x.data < y.data ? -1 : x.data > y.data ? 1 : 0; });
 }
 
+function nomPAC(bloc) { var m = /^R(\d+)$/i.exec(bloc); return m ? L("PAC ") + m[1] : bloc; }
+
+function dataLlarga(iso) { if (!iso) return "—"; var p = iso.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+
+function documentPAC(d, perWord) {
+  var e = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+  var cap = [L("PAC"), L("Activitats"), L("Obertura"), L("Lliurament")].concat(d.corr ? [L("Fi de correcció")] : []);
+  var cos = d.assig.map(function (a) {
+    var blocs = a.blocs.filter(function (b) { return b.inici || b.fi; });
+    var codis = [a.codiUOC, a.codiUOCes].filter(Boolean).join(" / ");
+    return "<h2>" + e(a.nom) + (codis ? " <span class=\"codi\">(" + e(codis) + ")</span>" : "") + "</h2>" +
+      (blocs.length ? "<table><thead><tr>" + cap.map(function (h) { return "<th>" + e(h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        blocs.map(function (b) { return "<tr><td><b>" + e(nomPAC(b.bloc)) + "</b></td><td>" + e(b.activitats.join(", ")) + "</td><td>" + dataLlarga(b.inici) + "</td><td><b>" + dataLlarga(b.fi) + "</b></td>" + (d.corr ? "<td>" + dataLlarga(b.correccio) + "</td>" : "") + "</tr>"; }).join("") +
+        "</tbody></table>" : "<p class=\"buit\">" + e(L("Encara no té dates.")) + "</p>");
+  }).join("");
+  var peu = d.cal && d.cal.tancament ? "<p class=\"peu\">" + e(L("Tancament del curs: ")) + dataLlarga(d.cal.tancament) + "</p>" : "";
+  var titol = L("Dates de lliurament de les PAC · Semestre ") + d.sem;
+  return "<!DOCTYPE html><html lang=\"" + (S.idioma === "es" ? "es" : "ca") + "\"><head><meta " + "charset=\"utf-8\"><" + "title>" + e(titol) + "</" + "title><style>" +
+    "body{font-family:Arial,sans-serif;font-size:11pt;color:#000078;margin:" + (perWord ? "0" : "18mm") + "}" +
+    "h1{font-size:18pt;margin:0 0 4pt}p.sub{color:#444;margin:0 0 14pt}h2{font-size:13pt;margin:16pt 0 6pt}span.codi{font-weight:normal;color:#444;font-size:10pt}" +
+    "table{border-collapse:collapse;width:100%}th{background:#000078;color:#fff;text-align:left;padding:5pt 7pt;font-size:10pt}td{border-bottom:1px solid #b8bce0;padding:5pt 7pt;font-size:10.5pt;color:#111}" +
+    "tr:nth-child(even) td{background:#eef0fa}p.buit,p.peu{color:#444;font-style:italic}@page{size:A4;margin:" + (perWord ? "2cm" : "0") + "}" +
+    "</st" + "yle></head><body><h1>" + e(titol) + "</h1><p class=\"sub\">" + e(L("Actualitzat el ")) + dataLlarga(new Date().toISOString().substring(0, 10)) + "</p>" + cos + peu + "</body></html>";
+}
+
+function imprimeixDocument(html) {
+  var f = el("iframe", { style: "position:fixed;right:0;bottom:0;width:0;height:0;border:0", "aria-hidden": "true" });
+  document.body.appendChild(f);
+  var dd = f.contentWindow.document; dd.open(); dd.write(html); dd.close();
+  setTimeout(function () { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function () { f.remove(); }, 60000); }, 300);
+}
+
 function tipusAgenda(t) { return { obertura: L("Obertura"), lliurament: L("Lliurament"), correccio: L("Fi de correcció"), tancament: L("Tancament del curs") }[t]; }
 
 function textEsdeveniment(e) { return e.tipus === "tancament" ? L("Tancament del curs ") + e.semestre : tipusAgenda(e.tipus) + " " + e.b.bloc + " · " + e.a.nom; }
@@ -6182,6 +6228,19 @@ function pintaAgenda() {
     el("button", { class: "boto no-imprimeix", text: L("Afegeix-ho al meu calendari (.ics)"), onclick: function () { baixa("agenda_reptes.ics", icsAgenda(r, visibles), "text/calendar;charset=utf-8"); torrada(L("Obre el fitxer o importa'l des de Google Calendar o Outlook.")); } }),
     el("button", { class: "boto no-imprimeix", text: L("Imprimeix o desa en PDF"), onclick: function () { window.print(); } })]));
   if (!r.assignatures.length) { full.appendChild(el("p", { text: L("No tens cap assignatura activa amb reptes.") })); m.appendChild(full); return; }
+  // ----- Document amb les dates de lliurament de les PAC d'un semestre
+  var sems = []; r.assignatures.forEach(function (a) { if (sems.indexOf(a.semestre) === -1) sems.push(a.semestre); }); sems.sort().reverse();
+  if (!S.agendaSem || sems.indexOf(S.agendaSem) === -1) S.agendaSem = sems.indexOf(S.ini.semestreActual) !== -1 ? S.ini.semestreActual : sems[0];
+  var triaSem = el("select", { id: "doc-semestre", "aria-label": L("Semestre del document") }, sems.map(function (x) { var o = el("option", { value: x, text: x }); if (x === S.agendaSem) o.selected = true; return o; }));
+  triaSem.addEventListener("change", function () { S.agendaSem = triaSem.value; });
+  var ambCorr = el("input", { type: "checkbox", id: "doc-correccio" });
+  var docSem = function () { return { sem: triaSem.value, assig: visibles.filter(function (a) { return a.semestre === triaSem.value; }), corr: ambCorr.checked, cal: r.calendaris[triaSem.value] }; };
+  full.appendChild(el("div", { class: "eines no-imprimeix doc-pac" }, [
+    el("b", { text: L("Document amb les dates de les PAC") }),
+    el("label", null, [L("Semestre "), triaSem]),
+    el("label", null, [ambCorr, L(" Amb les dates de correcció")]),
+    el("button", { class: "boto sec petit", id: "doc-word", text: L("Descarrega'l en Word"), onclick: function () { var d = docSem(); if (!d.assig.length) { torrada(L("No hi ha cap assignatura d'aquest semestre entre les que es mostren.")); return; } baixa(nomNet(L("Dates PAC ") + d.sem) + ".doc", "\ufeff" + documentPAC(d, true), "application/msword"); } }),
+    el("button", { class: "boto sec petit", id: "doc-pdf", text: L("Desa'l en PDF"), onclick: function () { var d = docSem(); if (!d.assig.length) { torrada(L("No hi ha cap assignatura d'aquest semestre entre les que es mostren.")); return; } imprimeixDocument(documentPAC(d, false)); } })]));
   if (r.assignatures.length > 1) full.appendChild(el("div", { class: "filtre-assig no-imprimeix", role: "group", "aria-label": L("Assignatures que es mostren") }, r.assignatures.map(function (a) {
     var cb = el("input", { type: "checkbox" }); cb.checked = !S.agendaFiltre[a.id];
     cb.addEventListener("change", function () { S.agendaFiltre[a.id] = !cb.checked; pintaAgenda(); });
