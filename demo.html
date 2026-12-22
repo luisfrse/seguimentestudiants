@@ -287,6 +287,12 @@ table.ag-mes .num{display:block;font-weight:600;font-size:11px}
 .ag-ev.correccio{background:var(--np-fons);color:var(--np);border:1px solid var(--np)}
 .ag-ev.tancament{background:var(--text);color:#fff}
 .ag-llista{margin-top:20px}
+.mesos{align-items:flex-start}
+.mesos table.mes{flex:none;table-layout:fixed}
+table.mes th{width:36px}
+table.mes th.cap-setmana{color:#9A1F15}
+table.mes td{padding:0;vertical-align:top}
+.mesos .resum-cal{flex-basis:100%;margin:4px 0 0}
 .full h2.semestre{margin:28px 0 2px;font-size:19px;color:var(--ink);border-bottom:2px solid var(--regla);padding-bottom:5px}
 details.arxivats h3.semestre-arx{margin:16px 0 6px;font-size:15px;color:var(--gris)}
 .ag-llista tr.passada td{color:var(--gris)}
@@ -4479,7 +4485,11 @@ var ES = {
 "Reptes i correccions": "Retos y correcciones",
 "Activitats: ": "Actividades: ",
 "Semestre ": "Semestre ",
-"Format 2026-2. Si el canvies, l'assignatura passa a aquest semestre (calendari, agenda i portada).": "Formato 2026-2. Si lo cambias, la asignatura pasa a ese semestre (calendario, agenda y portada)."
+"Format 2026-2. Si el canvies, l'assignatura passa a aquest semestre (calendari, agenda i portada).": "Formato 2026-2. Si lo cambias, la asignatura pasa a ese semestre (calendario, agenda y portada).",
+" dies lectius, ": " días lectivos, ",
+" de pràctiques, ": " de prácticas, ",
+" festius i ": " festivos y ",
+" no lectius.": " no lectivos."
 };
 var ES_NOMS = {
 "Nom i Cognoms": "Nombre y apellidos",
@@ -5727,7 +5737,7 @@ function pintaPlanificacio(p) {
       if (clau !== mes) {
         mes = clau; cosMes = el("tbody"); fila = null;
         graella.appendChild(el("table", { class: "mes" }, [el("caption", { text: MESOS[+iso.substring(5, 7) - 1] + " " + iso.substring(0, 4) }),
-          el("thead", null, [el("tr", null, SETMANA.map(function (d) { return el("th", { text: d }); }))]), cosMes]));
+          el("thead", null, [el("tr", null, SETMANA.map(function (d, k) { return el("th", { text: d, class: k >= 5 ? "cap-setmana" : "" }); }))]), cosMes]));
       }
       if (!fila || dow === 0) { fila = el("tr"); cosMes.appendChild(fila); for (var k = 0; k < (fila === cosMes.firstChild ? dow : 0); k++) fila.appendChild(el("td")); }
       var nomTipus = tipus.filter(function (x) { return x[0] === t; })[0][1];
@@ -5737,8 +5747,11 @@ function pintaPlanificacio(p) {
         for (var k = de; k <= a; k++) cal.dies[k] = pinzell;
         darrer = i; pintaCal();
       });
-      fila.appendChild(el("td", null, [b]));
+      fila.appendChild(el("td", { class: dow >= 5 ? "cap-setmana" : "" }, [b]));
     });
+    [].forEach.call(graella.querySelectorAll("tbody tr"), function (tr) { while (tr.children.length < 7) tr.appendChild(el("td")); });
+    var compta = { L: 0, N: 0, F: 0, P: 0 }; cal.dies.forEach(function (t) { compta[t] = (compta[t] || 0) + 1; });
+    graella.appendChild(el("p", { class: "sub resum-cal", text: compta.L + L(" dies lectius, ") + compta.P + L(" de pràctiques, ") + compta.F + L(" festius i ") + compta.N + L(" no lectius.") }));
   };
   if (ed) {
     var dIni = el("input", { type: "date", value: cal ? cal.inici : "", "aria-label": L("Primer dia del calendari") }), dFi = el("input", { type: "date", value: cal ? cal.fi : "", "aria-label": L("Últim dia del calendari") });
@@ -5746,7 +5759,7 @@ function pintaPlanificacio(p) {
     var ajusta = function () {
       if (!dIni.value || !dFi.value || dFi.value < dIni.value) { torrada(L("Indica la primera i l'última data del calendari."), true); return; }
       var vell = {}; if (cal) cal.dies.forEach(function (t, i) { vell[sumaDies(cal.inici, i)] = t; });
-      var dies = []; for (var d = dIni.value; d <= dFi.value && dies.length < 371; d = sumaDies(d, 1)) dies.push(vell[d] || "N");
+      var dies = []; for (var d = dIni.value; d <= dFi.value && dies.length < 371; d = sumaDies(d, 1)) dies.push(vell[d] || ((new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7 >= 5 ? "N" : "L"));
       cal = { inici: dIni.value, fi: dFi.value, tancament: dTanca.value, dies: dies }; darrer = -1; pintaCal();
     };
     full.appendChild(el("div", { class: "cal-dates" }, [el("label", null, [L("Primer dia "), dIni]), el("label", null, [L("Últim dia "), dFi]), el("label", null, [L("Tancament del curs "), dTanca]),
