@@ -287,6 +287,8 @@ table.ag-mes .num{display:block;font-weight:600;font-size:11px}
 .ag-ev.correccio{background:var(--np-fons);color:var(--np);border:1px solid var(--np)}
 .ag-ev.tancament{background:var(--text);color:#fff}
 .ag-llista{margin-top:20px}
+.full h2.semestre{margin:28px 0 2px;font-size:19px;color:var(--ink);border-bottom:2px solid var(--regla);padding-bottom:5px}
+details.arxivats h3.semestre-arx{margin:16px 0 6px;font-size:15px;color:var(--gris)}
 .ag-llista tr.passada td{color:var(--gris)}
 @media print{.ag-mesos{grid-template-columns:1fr 1fr}.ag-targeta,table.ag-mes{break-inside:avoid}}
 </style>
@@ -1144,7 +1146,8 @@ var ES = {
 "Correcció vençuda": "Corrección vencida",
 "Corregit": "Corregido",
 "Reptes i correccions": "Retos y correcciones",
-"Activitats: ": "Actividades: "
+"Activitats: ": "Actividades: ",
+"Semestre ": "Semestre "
 };
 var ES_NOMS = {
 "Nom i Cognoms": "Nombre y apellidos",
@@ -1994,16 +1997,32 @@ function obreInici() {
   full.appendChild(cap);
   if (!actives.length) full.appendChild(el("div", { class: "buit" }, [el("h2", { text: esCoord() ? L("Encara no hi ha cap assignatura") : L("Encara no tens cap aula assignada") }),
     el("p", { text: esCoord() ? L("Crea'n una: el panell en farà el full de càlcul amb les aules i els reptes que indiquis.") : L("Demana a la coordinació que t'assigni la teva aula.") })]));
-  var graus = S.ini.graus.slice();
-  actives.forEach(function (a) { if (graus.indexOf(a.grau) === -1) graus.push(a.grau); });
-  graus.forEach(function (g) {
-    var seves = actives.filter(function (a) { return a.grau === g; });
-    if (!seves.length) return;
-    full.appendChild(el("h3", { class: "grau", text: g }));
-    full.appendChild(el("div", { class: "targetes" }, seves.map(targeta)));
+  // Un apartat per semestre, el més recent primer, i dins de cada semestre els graus. Amb un sol semestre actiu no es posa el títol.
+  var semestres = function (ll) { var out = []; ll.forEach(function (a) { if (out.indexOf(a.semestre) === -1) out.push(a.semestre); }); return out.sort().reverse(); };
+  var perGrau = function (dins, ll) {
+    var graus = S.ini.graus.slice();
+    ll.forEach(function (a) { if (graus.indexOf(a.grau) === -1) graus.push(a.grau); });
+    graus.forEach(function (g) {
+      var seves = ll.filter(function (a) { return a.grau === g; });
+      if (!seves.length) return;
+      dins.appendChild(el("h3", { class: "grau", text: g }));
+      dins.appendChild(el("div", { class: "targetes" }, seves.map(targeta)));
+    });
+  };
+  var semAct = semestres(actives);
+  if (semAct.length > 1) cap.firstChild.textContent = L("Assignatures");
+  semAct.forEach(function (sem) {
+    if (semAct.length > 1) full.appendChild(el("h2", { class: "semestre", text: L("Semestre ") + sem }));
+    perGrau(full, actives.filter(function (a) { return a.semestre === sem; }));
   });
-  if (arx.length) full.appendChild(el("details", null, [el("summary", { text: L("Semestres arxivats (") + arx.length + ")" }),
-    el("div", { class: "targetes" }, arx.map(targeta))]));
+  if (arx.length) {
+    var plec = el("details", { class: "arxivats" }, [el("summary", { text: L("Semestres arxivats (") + arx.length + ")" })]);
+    semestres(arx).forEach(function (sem) {
+      plec.appendChild(el("h3", { class: "semestre-arx", text: L("Semestre ") + sem }));
+      plec.appendChild(el("div", { class: "targetes" }, arx.filter(function (a) { return a.semestre === sem; }).map(targeta)));
+    });
+    full.appendChild(plec);
+  }
   if (esCoord() && S.ini.assignatures.length) full.appendChild(el("p", { class: "sub", style: "margin-top:22px" }, [el("button", { class: "boto pla", text: L("Torna a llegir els fulls"), onclick: function () { api("apiRefrescaDades").then(function () { S.cauAules = {}; torrada(L("Dades rellegides dels fulls")); inicia(); }).catch(function (e) { torrada(e.message, true); }); } }),
     L(" Només cal si algú ha editat un full de càlcul a mà: el panell treballa amb una còpia en memòria per anar més de pressa.")]));
   m.appendChild(full);
