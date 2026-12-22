@@ -508,7 +508,7 @@ G.HtmlService = { createHtmlOutput: function (h) { var o = { html: h, setTitle: 
  */
 
 // ---------- CONFIGURACIÓ ----------
-const VERSIO = '2026-12-22.3';
+const VERSIO = '2026-12-22.4';
 const VERSIO_CODI = VERSIO;
 // Coordinació fixa: aquests correus sempre entren com a coordinació, encara que no siguin a la
 // pestanya "Professorat". El compte propietari del projecte (el que el desplega) també ho és sempre.
@@ -1763,13 +1763,23 @@ function desaAssignatura_(u, d, origenNou) {
       taula.getRange(filaNova, 1, 1, CAP[T_ASSIG].length).setValues([[cfg.id, cfg.codi, cfg.nom, cfg.grau, cfg.semestre, cfg.practiques ? 'Si' : 'No',
         textActivitats_(cfg.activitats), cfg.aules.join(', '), cfg.veureAltres ? 'Si' : 'No', 'Activa', ss.getId(), ss.getUrl(), new Date(), cfg.codiUOC, cfg.codiUOCes]]);
     } else {
-      if (cfg.codi !== existent.codi) throw new Error(M_('El codi no es pot canviar. Crea una assignatura nova.'));
-      if (cfg.semestre !== existent.semestre && assignatures_().some(x => x.id !== existent.id && x.codi === cfg.codi && x.semestre === cfg.semestre))
+      // El codi curt i el semestre es poden corregir; l'identificador intern (i amb ell notes, permisos i torns) no canvia.
+      if ((cfg.codi !== existent.codi || cfg.semestre !== existent.semestre) && assignatures_().some(x => x.id !== existent.id && x.codi === cfg.codi && x.semestre === cfg.semestre))
         throw new Error(M_('Ja hi ha una assignatura amb aquest codi al semestre ') + cfg.semestre + '.');
       cfg.id = existent.id;
       const ss = obreFull_(existent);
       avisos = aplicaEstructura_(ss, existent, cfg);
       taula.getRange(existent.fila, 5).setNumberFormat('@');
+      if (cfg.codi !== existent.codi) {
+        taula.getRange(existent.fila, 2).setNumberFormat('@').setValue(cfg.codi);
+        // Si cap altra assignatura no fa servir el codi antic, els cursos anteriors desats amb aquell codi passen al nou (per trobar els repetidors).
+        if (!assignatures_().some(x => x.id !== existent.id && normalitza_(x.codi) === normalitza_(existent.codi))) {
+          const fa = mestre_().getSheetByName(T_ANT);
+          if (fa && fa.getLastRow() > 1) { const r = fa.getRange(2, 1, fa.getLastRow() - 1, 1), v = r.getValues(); let n = 0;
+            v.forEach(x => { if (normalitza_(x[0]) === normalitza_(existent.codi)) { x[0] = cfg.codi; n++; } }); if (n) r.setValues(v); }
+        }
+        canviGlobal_();
+      }
       taula.getRange(existent.fila, 3, 1, 7).setValues([[cfg.nom, cfg.grau, cfg.semestre, cfg.practiques ? 'Si' : 'No', textActivitats_(cfg.activitats), cfg.aules.join(', '), cfg.veureAltres ? 'Si' : 'No']]);
       taula.getRange(existent.fila, 14, 1, 2).setNumberFormat('@').setValues([[cfg.codiUOC, cfg.codiUOCes]]);
       invalidaIndex_(existent);
@@ -4501,7 +4511,8 @@ var ES = {
 "no lectiu": "no lectivo",
 "festiu": "festivo",
 "El lliurament cau en un dia sense classe: ": "La entrega cae en un día sin clase: ",
-". Si no és volgut, canvia la data de tancament.": ". Si no es intencionado, cambia la fecha de cierre."
+". Si no és volgut, canvia la data de tancament.": ". Si no es intencionado, cambia la fecha de cierre.",
+"Igual cada semestre: serveix per trobar els repetidors. Si el corregeixes, posa el mateix que a la mateixa assignatura d'altres semestres.": "Igual cada semestre: sirve para encontrar a los repetidores. Si lo corriges, pon el mismo que en la misma asignatura de otros semestres."
 };
 var ES_NOMS = {
 "Nom i Cognoms": "Nombre y apellidos",
@@ -5401,7 +5412,7 @@ function dlgAssignatura(a) {
   var d = dialeg(a ? L("Estructura de ") + a.nom : L("Crea una assignatura"));
   var camp = function (etq, ctl, ajuda) { return el("div", { class: "camp" }, [el("label", { text: etq }), ctl, ajuda ? el("small", { text: ajuda }) : null]); };
   var nom = el("input", { type: "text", value: a ? a.nom : "", placeholder: L("Anatomia humana") });
-  var codi = el("input", { type: "text", value: a ? a.codi : "", placeholder: "ANAT", disabled: !!a, maxlength: "12" });
+  var codi = el("input", { type: "text", value: a ? a.codi : "", placeholder: "ANAT", maxlength: "12" });
   var codiUOC = el("input", { type: "text", value: a ? a.codiUOC : "", placeholder: "18.100", maxlength: "6", inputmode: "decimal" });
   var codiUOCes = el("input", { type: "text", value: a ? a.codiUOCes : "", placeholder: "18.500", maxlength: "6", inputmode: "decimal" });
   var grau = el("select", null, S.ini.graus.concat(a && S.ini.graus.indexOf(a.grau) === -1 ? [a.grau] : []).map(function (g) { return el("option", { value: g, text: g, selected: a && a.grau === g }); }));
@@ -5439,7 +5450,7 @@ function dlgAssignatura(a) {
   (a ? a.activitats.map(function (x) { return { codi: x.codi, punts: x.punts, orig: x.codi }; }) : [{ codi: "R1", punts: "" }, { codi: "R2", punts: "" }]).forEach(function (x) { cos.appendChild(filaAct(x, x.codi === "Pra")); });
   pra.addEventListener("change", posaPra); posaPra();
   d.cos.appendChild(el("div", { class: "graella" }, [camp(L("Nom de l'assignatura"), nom), camp(L("Codi de la UOC, aules en català"), codiUOC, L("Format 18.100. Per a les aules que comencen per CAT.")), camp(L("Codi de la UOC, aules en castellà"), codiUOCes, L("Per a les aules que comencen per CAST. Deixa'l buit si no n'hi ha.")),
-    camp(L("Codi curt"), codi, L("Igual cada semestre: serveix per trobar els repetidors.")), camp(L("Grau"), grau), camp("Semestre", sem, a ? L("Format 2026-2. Si el canvies, l'assignatura passa a aquest semestre (calendari, agenda i portada).") : L("Format 2026-2."))]));
+    camp(L("Codi curt"), codi, a ? L("Igual cada semestre: serveix per trobar els repetidors. Si el corregeixes, posa el mateix que a la mateixa assignatura d'altres semestres.") : L("Igual cada semestre: serveix per trobar els repetidors.")), camp(L("Grau"), grau), camp("Semestre", sem, a ? L("Format 2026-2. Si el canvies, l'assignatura passa a aquest semestre (calendari, agenda i portada).") : L("Format 2026-2."))]));
   d.cos.appendChild(el("label", { class: "tria" }, [pra, L(" Té pràctiques (columna Pra, convalidació i assistència obligatòria per fer la PAF)")]));
   d.cos.appendChild(el("h3", { text: L("Activitats i punts") }));
   d.cos.appendChild(el("p", { text: L("Cada repte val els punts que indiquis i entre tots han de sumar 100. La nota de cada alumne es valida contra els punts del seu repte.") }));
